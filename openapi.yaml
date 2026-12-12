@@ -15,6 +15,7 @@ paths:
       summary: 当前会话
       security: []
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '200':
           description: Session
           content:
@@ -34,6 +35,7 @@ paths:
               properties:
                 phone: { type: string, pattern: '^1\d{10}$' }
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '200':
           description: Session
           content:
@@ -44,12 +46,14 @@ paths:
     post:
       summary: 退出登录
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '204': { description: 已退出 }
   /me:
     get:
       summary: 我的主页（徽章 + 数据汇总）
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '200':
           description: MyProfile
@@ -69,6 +73,7 @@ paths:
                 nickname: { type: string, minLength: 2, maxLength: 20 }
                 avatarColor: { type: string }
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '200':
@@ -82,6 +87,7 @@ paths:
     get:
       summary: 我的作品
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '200':
           description: Work 列表（按发布时间倒序）
@@ -94,6 +100,7 @@ paths:
     get:
       summary: 我的徽章
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '200':
           description: Badge 列表（影响力降序，最多 20）
@@ -107,6 +114,7 @@ paths:
       security: []
       summary: 社区成员（按活跃度降序，不含自己）
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '200':
           description: CommunityMember 列表
           content:
@@ -119,6 +127,7 @@ paths:
       security: []
       summary: 社区代表作（已发布，按发布时间倒序）
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '200':
           description: Work 列表
           content:
@@ -131,6 +140,7 @@ paths:
       security: []
       summary: 推荐文章（热度 = 去重阅读 + 收藏 × 5，最多 20）
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '200':
           description: Work 列表
           content:
@@ -145,6 +155,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/WorkId'
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '200':
           description: WorkView
@@ -152,6 +163,33 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/WorkView' }
         '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: 编辑自己的草稿（仅 draft；已发布返回 409 work_locked）
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, minLength: 1, maxLength: 100 }
+                body: { type: string, maxLength: 20000 }
+                coverColor: { type: string, minLength: 1, maxLength: 32 }
+                coverUrl: { type: string, nullable: true, maxLength: 2048 }
+                durationSeconds: { type: integer, nullable: true, minimum: 1 }
+      responses:
+        '200':
+          description: 更新后的草稿
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Work' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /works/{id}/views:
     post:
       security: []
@@ -159,6 +197,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/WorkId'
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '200':
@@ -175,6 +214,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/WorkId'
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -192,6 +232,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/WorkId'
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '200':
@@ -210,6 +251,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/WorkId'
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '200':
@@ -237,6 +279,7 @@ paths:
                   nullable: true
                   description: 被回复的评论；回复的回复仍挂到一级评论下
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '201':
@@ -255,6 +298,7 @@ paths:
           required: true
           schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '204': { description: 已删除 }
@@ -270,6 +314,7 @@ paths:
           required: true
           schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '200':
           description: PersonDetail
@@ -295,6 +340,7 @@ paths:
               properties:
                 kind: { type: string, enum: [feel, want, pass] }
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '200':
@@ -316,6 +362,7 @@ paths:
           required: true
           schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '200':
           description: BadgeDetail
@@ -327,6 +374,7 @@ paths:
     get:
       summary: 动态（已连接/互动过的人的作品发布与徽章派发，最近 30 条）
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '200':
           description: ActivityEvent 列表
@@ -337,7 +385,6 @@ paths:
                 items: { $ref: '#/components/schemas/ActivityEvent' }
   /dev/simulate-reads:
     post:
-      security: []
       summary: 演示用：模拟阅读
       requestBody:
         required: true
@@ -350,6 +397,8 @@ paths:
                 articleId: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
                 count: { type: integer, minimum: 1, maximum: 100000 }
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '200':
@@ -362,9 +411,10 @@ paths:
                   uniqueViews: { type: integer }
   /dev/advance-day:
     post:
-      security: []
       summary: 演示用：T+1 扫描并派发徽章
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '200':
           description: 本次派发数量
           content:
@@ -375,13 +425,13 @@ paths:
                   granted: { type: integer }
   /dev/reset:
     post:
-      security: []
       summary: 演示用：重置种子数据
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '204': { description: 已重置 }
   /dev/switch-user:
     post:
-      security: []
       summary: 演示用：切换当前登录用户
       requestBody:
         required: true
@@ -393,6 +443,8 @@ paths:
               properties:
                 userId: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
       responses:
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '200':
@@ -400,6 +452,48 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Session' }
+  /works:
+    post:
+      summary: 创建草稿（标题 1–100 字，正文 ≤20000 字，视频需 durationSeconds）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, body, kind, coverColor]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 100 }
+                body: { type: string, maxLength: 20000 }
+                kind: { type: string, enum: [article, video] }
+                coverColor: { type: string, minLength: 1, maxLength: 32 }
+                coverUrl: { type: string, nullable: true, maxLength: 2048 }
+                durationSeconds: { type: integer, nullable: true, minimum: 1 }
+      responses:
+        '201':
+          description: 新建草稿
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Work' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /works/{id}/publish:
+    post:
+      summary: 发布自己的草稿（重复发布返回 409 already_published）
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+      responses:
+        '200':
+          description: 已发布作品
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Work' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 components:
   securitySchemes:
     bearerAuth:
@@ -434,6 +528,11 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
     Conflict:
       description: 唯一性或限改冲突
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooManyRequests:
+      description: 触发限流
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }

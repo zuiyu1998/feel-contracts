@@ -35,6 +35,19 @@
 
 **未纳入 v1.1**（留待 v2，见设计文档 §12）：`Work.body` 在列表里返回全文（G-05，建议拆 WorkSummary）、`CommunityArticle` 未被任何端点引用（G-04）、分页（G-08）、UV 与 T+1 的时区（G-12）。
 
+### v1.2.0 · 2026-12-12
+
+**新增作品发布链路**：
+
+- `POST /works` 新建草稿（标题 1–100 字、正文 ≤20000 字、视频需 `durationSeconds`）；
+- `PATCH /works/{id}` 编辑自己的草稿（已发布返回 `409 work_locked`）；
+- `POST /works/{id}/publish` 发布（重复发布返回 `409 already_published`）。
+
+**安全与限流**：
+
+- `/dev/*` 改为需要登录（移除 v1.1 的 `security: []`，补 401）；
+- 所有操作补 `429 TooManyRequests` 声明与 `TooManyRequests` 响应组件。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
