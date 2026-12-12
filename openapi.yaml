@@ -1,0 +1,601 @@
+openapi: 3.1.0
+info:
+  title: Feel API
+  version: 1.0.0
+  description: |
+    前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
+    约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /session:
+    get:
+      summary: 当前会话
+      security: []
+      responses:
+        '200':
+          description: Session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+  /auth/login:
+    post:
+      summary: 手机号 + 验证码登录（mock 验证码固定 123456）
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string, pattern: '^1\d{10}$' }
+      responses:
+        '200':
+          description: Session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /auth/logout:
+    post:
+      summary: 退出登录
+      responses:
+        '204': { description: 已退出 }
+  /me:
+    get:
+      summary: 我的主页（徽章 + 数据汇总）
+      responses:
+        '200':
+          description: MyProfile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyProfile' }
+    patch:
+      summary: 编辑资料（昵称 2-20、30 天限改一次；头像颜色）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nickname, avatarColor]
+              properties:
+                nickname: { type: string, minLength: 2, maxLength: 20 }
+                avatarColor: { type: string }
+      responses:
+        '200':
+          description: User
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /me/works:
+    get:
+      summary: 我的作品
+      responses:
+        '200':
+          description: Work 列表（按发布时间倒序）
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Work' }
+  /me/badges:
+    get:
+      summary: 我的徽章
+      responses:
+        '200':
+          description: Badge 列表（影响力降序，最多 20）
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Badge' }
+  /community/members:
+    get:
+      summary: 社区成员（按活跃度降序，不含自己）
+      responses:
+        '200':
+          description: CommunityMember 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CommunityMember' }
+  /community/works:
+    get:
+      summary: 社区代表作（已发布，按发布时间倒序）
+      responses:
+        '200':
+          description: Work 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Work' }
+  /community/works/recommended:
+    get:
+      summary: 推荐文章（热度 = 去重阅读 + 收藏 × 5，最多 20）
+      responses:
+        '200':
+          description: Work 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Work' }
+  /works/{id}:
+    get:
+      summary: 作品详情（图文正文 / 视频占位 + 统计 + 当前用户收藏/点赞态）
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+      responses:
+        '200':
+          description: WorkView
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkView' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /works/{id}/views:
+    post:
+      summary: 记录一次阅读（同账号同天只计一次 UV）
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+      responses:
+        '200':
+          description: 是否计入
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  counted: { type: boolean }
+  /works/{id}/save:
+    put:
+      summary: 切换收藏
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+      responses:
+        '200':
+          description: 最新收藏态
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  saved: { type: boolean }
+  /works/{id}/like:
+    put:
+      summary: 切换点赞（需登录）
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+      responses:
+        '200':
+          description: 最新点赞态
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  liked: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /works/{id}/comments:
+    get:
+      summary: 评论（两级楼中楼：一级倒序、回复正序）
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+      responses:
+        '200':
+          description: CommentThread 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CommentThread' }
+    post:
+      summary: 发表评论 / 回复
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 200 }
+                parentId:
+                  type: string
+                  nullable: true
+                  description: 被回复的评论；回复的回复仍挂到一级评论下
+      responses:
+        '201':
+          description: 新评论
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Comment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /comments/{id}:
+    delete:
+      summary: 删除自己的评论（一级评论级联删除回复）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: 已删除 }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /users/{id}:
+    get:
+      summary: 第一印象（前 20 徽章 + 三档反馈状态）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: PersonDetail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PersonDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /users/{id}/reactions:
+    post:
+      summary: 三档反馈（feel / want / pass）；双向成立即连接
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: { type: string, enum: [feel, want, pass] }
+      responses:
+        '200':
+          description: 是否已连接
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  connected: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /badges/{grantId}:
+    get:
+      summary: 徽章详情（规则 + 快照 + 证据作品）
+      parameters:
+        - name: grantId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: BadgeDetail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BadgeDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /activity:
+    get:
+      summary: 动态（已连接/互动过的人的作品发布与徽章派发，最近 30 条）
+      responses:
+        '200':
+          description: ActivityEvent 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ActivityEvent' }
+  /dev/simulate-reads:
+    post:
+      summary: 演示用：模拟阅读
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [articleId, count]
+              properties:
+                articleId: { type: string }
+                count: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: 最新去重阅读
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uniqueViews: { type: integer }
+  /dev/advance-day:
+    post:
+      summary: 演示用：T+1 扫描并派发徽章
+      responses:
+        '200':
+          description: 本次派发数量
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  granted: { type: integer }
+  /dev/reset:
+    post:
+      summary: 演示用：重置种子数据
+      responses:
+        '204': { description: 已重置 }
+  /dev/switch-user:
+    post:
+      summary: 演示用：切换当前登录用户
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId: { type: string }
+      responses:
+        '200':
+          description: Session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    WorkId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    BadRequest:
+      description: 参数或业务校验失败
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: 未登录
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 无权限
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 唯一性或限改冲突
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+    User:
+      type: object
+      required: [id, nickname, initial, avatarColor, communityId, lastActiveAt, commentCount, repliesReceived, nicknameChangedAt]
+      properties:
+        id: { type: string }
+        nickname: { type: string }
+        initial: { type: string }
+        avatarColor: { type: string }
+        communityId: { type: string }
+        lastActiveAt: { type: string, format: date-time }
+        commentCount: { type: integer }
+        repliesReceived: { type: integer }
+        nicknameChangedAt: { type: string, nullable: true, format: date-time }
+    Session:
+      type: object
+      required: [signedIn, user]
+      properties:
+        signedIn: { type: boolean }
+        user:
+          oneOf: [{ $ref: '#/components/schemas/User' }, { type: 'null' }]
+    Work:
+      type: object
+      required: [id, authorId, communityId, title, body, status, publishedAt, updatedAt, kind, coverColor, coverUrl, durationSeconds]
+      properties:
+        id: { type: string }
+        authorId: { type: string }
+        communityId: { type: string }
+        title: { type: string }
+        body: { type: string }
+        status: { type: string, enum: [draft, published] }
+        publishedAt: { type: string, nullable: true, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        kind: { type: string, enum: [article, video] }
+        coverColor: { type: string }
+        coverUrl: { type: string, nullable: true }
+        durationSeconds: { type: integer, nullable: true }
+    ArticleStats:
+      type: object
+      required: [articleId, views, uniqueViews, savedBy, likes]
+      properties:
+        articleId: { type: string }
+        views: { type: integer }
+        uniqueViews: { type: integer }
+        savedBy: { type: integer }
+        likes: { type: integer }
+    WorkView:
+      type: object
+      required: [article, author, stats, saved, liked, communityName]
+      properties:
+        article: { $ref: '#/components/schemas/Work' }
+        author: { $ref: '#/components/schemas/User' }
+        stats: { $ref: '#/components/schemas/ArticleStats' }
+        saved: { type: boolean }
+        liked: { type: boolean }
+        communityName: { type: string }
+    CommunityMember:
+      type: object
+      required: [user, badgeCount, lastActiveAt]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        badgeCount: { type: integer }
+        lastActiveAt: { type: string, format: date-time }
+    CommunityArticle:
+      type: object
+      required: [article, author, stats]
+      properties:
+        article: { $ref: '#/components/schemas/Work' }
+        author: { $ref: '#/components/schemas/User' }
+        stats: { $ref: '#/components/schemas/ArticleStats' }
+    BadgeRule:
+      type: object
+      required: [id, name, description, dimension, threshold, influence]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        dimension: { type: string, enum: [views, saves] }
+        threshold: { type: integer }
+        influence: { type: integer, minimum: 0, maximum: 100 }
+    Badge:
+      type: object
+      required: [grantId, ruleId, name, influence, awardedAt, articleId]
+      properties:
+        grantId: { type: string }
+        ruleId: { type: string }
+        name: { type: string }
+        influence: { type: integer }
+        awardedAt: { type: string, format: date-time }
+        articleId: { type: string }
+    BadgeDetail:
+      type: object
+      required: [badge, rule, article, snapshot, awardedAt]
+      properties:
+        badge: { $ref: '#/components/schemas/Badge' }
+        rule: { $ref: '#/components/schemas/BadgeRule' }
+        article:
+          oneOf:
+            - type: object
+              properties:
+                id: { type: string }
+                title: { type: string }
+            - type: 'null'
+        snapshot:
+          type: object
+          required: [views, uniqueViews, savedBy]
+          properties:
+            views: { type: integer }
+            uniqueViews: { type: integer }
+            savedBy: { type: integer }
+        awardedAt: { type: string, format: date-time }
+    ProfileStats:
+      type: object
+      required: [workCount, articleCount, videoCount, totalUniqueViews, totalSaves]
+      properties:
+        workCount: { type: integer }
+        articleCount: { type: integer }
+        videoCount: { type: integer }
+        totalUniqueViews: { type: integer }
+        totalSaves: { type: integer }
+    MyProfile:
+      type: object
+      required: [user, preview, wall, stats]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        preview:
+          type: array
+          items: { $ref: '#/components/schemas/Badge' }
+        wall:
+          type: array
+          items: { $ref: '#/components/schemas/Badge' }
+        stats: { $ref: '#/components/schemas/ProfileStats' }
+    PersonDetail:
+      type: object
+      required: [user, badges, totalBadges, connected, alreadyReacted, communityName]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        badges:
+          type: array
+          items: { $ref: '#/components/schemas/Badge' }
+        totalBadges: { type: integer }
+        connected: { type: boolean }
+        alreadyReacted: { type: boolean }
+        communityName: { type: string }
+    Comment:
+      type: object
+      required: [id, articleId, authorId, parentId, replyToUserId, replyToNickname, body, createdAt, author]
+      properties:
+        id: { type: string }
+        articleId: { type: string }
+        authorId: { type: string }
+        parentId: { type: string, nullable: true }
+        replyToUserId: { type: string, nullable: true }
+        replyToNickname: { type: string, nullable: true }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+        author: { $ref: '#/components/schemas/User' }
+    CommentThread:
+      type: object
+      required: [comment, replies]
+      properties:
+        comment: { $ref: '#/components/schemas/Comment' }
+        replies:
+          type: array
+          items: { $ref: '#/components/schemas/Comment' }
+    ActivityEvent:
+      type: object
+      required: [id, kind, at, user]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [article, badge] }
+        at: { type: string, format: date-time }
+        user: { $ref: '#/components/schemas/User' }
+        article:
+          oneOf:
+            - type: object
+              properties:
+                id: { type: string }
+                title: { type: string }
+                excerpt: { type: string }
+                coverUrl: { type: string, nullable: true }
+                coverColor: { type: string }
+                kind: { type: string, enum: [article, video] }
+                uniqueViews: { type: integer }
+                savedBy: { type: integer }
+                likes: { type: integer }
+            - type: 'null'
+        badge:
+          oneOf:
+            - type: object
+              properties:
+                grantId: { type: string }
+                name: { type: string }
+                influence: { type: integer }
+                description: { type: string }
+                articleTitle: { type: string, nullable: true }
+            - type: 'null'
