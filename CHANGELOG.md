@@ -24,6 +24,17 @@
 
 **兼容说明**：以 mock 为参考实现；后端实现需通过「同一请求对比 mock 响应」的契约测试。破坏性变更从 v2 开始记录。
 
+### v1.1.0 · 2026-12-12
+
+**契约修订**（实现驱动，只补声明，不改现有语义）：
+
+- 公开读接口补 `security: []`（G-01）：`/community/*`、`/works/{id}`、`/works/{id}/views`、`/works/{id}/comments`（GET）、`/users/{id}`、`/badges/{grantId}`；
+- 写接口补声明：`PATCH /me`、`GET /me*`、`POST /auth/logout`、`DELETE /comments/{id}` 的 401，收藏 / 点赞 / 阅读 / 评论 / 反馈的 404（G-02）；
+- `/dev/*` 补 `security: []` 与 400/404，`simulate-reads` 的 `count` 增加 `maximum: 100000`；
+- `Session` 增加可选 `token` 字段（G-14）。
+
+**未纳入 v1.1**（留待 v2，见设计文档 §12）：`Work.body` 在列表里返回全文（G-05，建议拆 WorkSummary）、`CommunityArticle` 未被任何端点引用（G-04）、分页（G-08）、UV 与 T+1 的时区（G-12）。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
