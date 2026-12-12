@@ -48,6 +48,20 @@
 - `/dev/*` 改为需要登录（移除 v1.1 的 `security: []`，补 401）；
 - 所有操作补 `429 TooManyRequests` 声明与 `TooManyRequests` 响应组件。
 
+### v1.3.0 · 2026-12-12
+
+**列表与草稿**：
+
+- `GET /me/works` 增加可选 `status`（published 默认 / draft / all），解决草稿创建后无法再列出的缺口；
+- `GET /community/works`、`GET /me/works`、`GET /works/{id}/comments`、`GET /activity` 增加可选 `limit`（1–50）与 `cursor`（不透明游标）做 keyset 分页，不传时保持原有行为；
+- 上述接口补 `400`（非法 limit/cursor/status）声明；顺带清理 v1.1 引入的重复 400 声明。
+
+**语义补充**：
+
+- `POST /works/{id}/views` 注明 UV 按服务端 `UV_DAY_TZ`（默认 UTC）归日。
+
+**未纳入 v1.3**：`WorkSummary`（列表不再返回 `body`）属破坏性变更，留给 v2；`GET /community/works/recommended` 保持固定前 20，不分页。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；

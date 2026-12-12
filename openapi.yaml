@@ -81,12 +81,23 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
-        '400': { $ref: '#/components/responses/BadRequest' }
         '409': { $ref: '#/components/responses/Conflict' }
   /me/works:
     get:
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: published（默认）| draft | all；仅返回当前用户的作品
+          schema:
+            type: string
+            enum: [published, draft, all]
+            default: published
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
       summary: 我的作品
       responses:
+        '400': { $ref: '#/components/responses/BadRequest' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '200':
@@ -124,9 +135,13 @@ paths:
                 items: { $ref: '#/components/schemas/CommunityMember' }
   /community/works:
     get:
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
       security: []
       summary: 社区代表作（已发布，按发布时间倒序）
       responses:
+        '400': { $ref: '#/components/responses/BadRequest' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '200':
           description: Work 列表
@@ -194,6 +209,7 @@ paths:
     post:
       security: []
       summary: 记录一次阅读（同账号同天只计一次 UV）
+      description: UV 按服务端配置的日界时区归日（默认 UTC，见 UV_DAY_TZ）。
       parameters:
         - $ref: '#/components/parameters/WorkId'
       responses:
@@ -250,6 +266,8 @@ paths:
       summary: 评论（两级楼中楼：一级倒序、回复正序）
       parameters:
         - $ref: '#/components/parameters/WorkId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
       responses:
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -287,7 +305,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Comment' }
-        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /comments/{id}:
     delete:
@@ -372,8 +389,12 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /activity:
     get:
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
       summary: 动态（已连接/互动过的人的作品发布与徽章派发，最近 30 条）
       responses:
+        '400': { $ref: '#/components/responses/BadRequest' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '200':
@@ -505,6 +526,18 @@ components:
       in: path
       required: true
       schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: 每页条数（不传则使用接口默认上限）
+      schema: { type: integer, minimum: 1, maximum: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: 上一页最后一条的游标（不透明字符串；不传表示第一页）
+      schema: { type: string, maxLength: 256 }
   responses:
     BadRequest:
       description: 参数或业务校验失败
