@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 1.0.0
+  version: 2.0.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -106,7 +106,7 @@ paths:
             application/json:
               schema:
                 type: array
-                items: { $ref: '#/components/schemas/Work' }
+                items: { $ref: '#/components/schemas/WorkSummary' }
   /me/badges:
     get:
       summary: 我的徽章
@@ -149,7 +149,7 @@ paths:
             application/json:
               schema:
                 type: array
-                items: { $ref: '#/components/schemas/Work' }
+                items: { $ref: '#/components/schemas/WorkSummary' }
   /community/works/recommended:
     get:
       security: []
@@ -162,7 +162,7 @@ paths:
             application/json:
               schema:
                 type: array
-                items: { $ref: '#/components/schemas/Work' }
+                items: { $ref: '#/components/schemas/WorkSummary' }
   /works/{id}:
     get:
       security: []
@@ -615,6 +615,26 @@ components:
         coverColor: { type: string }
         coverUrl: { type: string, nullable: true }
         durationSeconds: { type: integer, nullable: true }
+    WorkSummary:
+      type: object
+      description: 列表用作品摘要：不含正文，带统计（v2.0）
+      required: [id, authorId, communityId, title, excerpt, status, publishedAt, updatedAt, kind, coverColor, coverUrl, durationSeconds, stats]
+      properties:
+        id: { type: string }
+        authorId: { type: string }
+        communityId: { type: string }
+        title: { type: string }
+        excerpt:
+          type: string
+          description: 正文前 60 字（换行折叠为空格）
+        status: { type: string, enum: [draft, published] }
+        publishedAt: { type: string, nullable: true, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        kind: { type: string, enum: [article, video] }
+        coverColor: { type: string }
+        coverUrl: { type: string, nullable: true }
+        durationSeconds: { type: integer, nullable: true }
+        stats: { $ref: '#/components/schemas/ArticleStats' }
     ArticleStats:
       type: object
       required: [articleId, views, uniqueViews, savedBy, likes]
@@ -641,13 +661,6 @@ components:
         user: { $ref: '#/components/schemas/User' }
         badgeCount: { type: integer }
         lastActiveAt: { type: string, format: date-time }
-    CommunityArticle:
-      type: object
-      required: [article, author, stats]
-      properties:
-        article: { $ref: '#/components/schemas/Work' }
-        author: { $ref: '#/components/schemas/User' }
-        stats: { $ref: '#/components/schemas/ArticleStats' }
     BadgeRule:
       type: object
       required: [id, name, description, dimension, threshold, influence]

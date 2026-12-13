@@ -62,6 +62,16 @@
 
 **未纳入 v1.3**：`WorkSummary`（列表不再返回 `body`）属破坏性变更，留给 v2；`GET /community/works/recommended` 保持固定前 20，不分页。
 
+### v2.0.0 · 2026-12-13
+
+**破坏性变更（需要前端同步）**：
+
+- 新增 `WorkSummary`：列表用作品摘要，不含 `body`，新增 `excerpt`（正文前 60 字）与 `stats`；
+- `GET /community/works`、`GET /community/works/recommended`、`GET /me/works` 的响应元素从 `Work` 改为 `WorkSummary`；作品详情 `GET /works/{id}` 仍返回完整 `Work`；
+- 删除未被任何端点引用的 `CommunityArticle`（G-04）。
+
+**迁移**：列表卡片改用 `excerpt` 展示摘要、直接读 `stats`（无需再单独请求详情）；需要正文时请求 `GET /works/{id}`。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
