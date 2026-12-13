@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 3.0.0
+  version: 4.0.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -621,7 +621,7 @@ paths:
     get:
       summary: 举报列表（运营后台；需要 X-Moderator-Token）
       security:
-        - moderatorToken: []
+        - bearerAuth: []
       parameters:
         - name: status
           in: query
@@ -649,7 +649,7 @@ paths:
     post:
       summary: 处理举报（dismiss 忽略 / delete_comment 删除被举报评论）
       security:
-        - moderatorToken: []
+        - bearerAuth: []
       parameters:
         - name: id
           in: path
@@ -663,7 +663,7 @@ paths:
               type: object
               required: [decision]
               properties:
-                decision: { type: string, enum: [dismiss, delete_comment] }
+                decision: { type: string, enum: [dismiss, delete_comment, delete_work] }
                 note: { type: string, maxLength: 200, nullable: true }
       responses:
         '200':
@@ -677,15 +677,66 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+  /works/{id}/reports:
+    post:
+      summary: 举报作品（同一用户对同一作品只能有一条待处理举报）
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '201':
+          description: 举报已创建
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /moderation/users/{id}/role:
+    patch:
+      summary: 修改用户角色（仅 operator）
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: { type: string, enum: [member, moderator, operator] }
+      responses:
+        '200':
+          description: 更新后的用户
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
-    moderatorToken:
-      type: apiKey
-      in: header
-      name: X-Moderator-Token
   parameters:
     WorkId:
       name: id
@@ -744,7 +795,7 @@ components:
         message: { type: string }
     User:
       type: object
-      required: [id, nickname, initial, avatarColor, communityId, lastActiveAt, commentCount, repliesReceived, nicknameChangedAt]
+      required: [id, nickname, initial, avatarColor, communityId, lastActiveAt, commentCount, repliesReceived, nicknameChangedAt, role]
       properties:
         id: { type: string }
         nickname: { type: string }
@@ -755,6 +806,10 @@ components:
         commentCount: { type: integer }
         repliesReceived: { type: integer }
         nicknameChangedAt: { type: string, nullable: true, format: date-time }
+        role:
+          type: string
+          enum: [member, moderator, operator]
+          description: 成员 / 社区管理员（可审核举报）/ 运营（可改角色）
     Session:
       type: object
       required: [signedIn, user]
@@ -786,7 +841,7 @@ components:
       required: [id, targetType, targetId, reason, status, createdAt]
       properties:
         id: { type: string }
-        targetType: { type: string, enum: [comment] }
+        targetType: { type: string, enum: [comment, work] }
         targetId: { type: string }
         reason: { type: string }
         status: { type: string, enum: [pending, resolved, dismissed] }

@@ -92,6 +92,20 @@
 - 鉴权使用 `X-Moderator-Token`（apiKey，`MODERATOR_TOKEN` 配置），不占用用户 Bearer token；
 - 处理结果：`dismiss`（忽略）或 `delete_comment`（删除被举报评论，级联回复）。
 
+### v4.0.0 · 2026-12-14
+
+**用户角色**：
+
+- `User` 增加 `role`：`member`（默认）/ `moderator`（可审核举报）/ `operator`（可改角色）；
+- 审核接口改为用户 Bearer + 角色权限（`moderator` 或 `operator`），移除 `X-Moderator-Token`；
+- 新增 `PATCH /moderation/users/{id}/role`（仅 operator，不能改自己的角色）；
+- 运营账号通过 `OPERATOR_PHONES` 环境变量在登录时提升为 `operator`。
+
+**作品举报**：
+
+- `POST /works/{id}/reports` 举报作品；`Report.targetType` 增加 `work`；
+- 处理决定增加 `delete_work`（软删除作品）；决定必须与举报对象匹配。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
