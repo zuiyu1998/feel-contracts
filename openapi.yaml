@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 2.0.0
+  version: 3.0.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -205,6 +205,16 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      summary: 删除自己的作品（软删除，之后不可见）
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+      responses:
+        '204': { description: 已删除 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /works/{id}/views:
     post:
       security: []
@@ -307,6 +317,33 @@ paths:
               schema: { $ref: '#/components/schemas/Comment' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /comments/{id}:
+    patch:
+      summary: 编辑自己的评论（1–200 字，写入 editedAt）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: 更新后的评论
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Comment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       summary: 删除自己的评论（一级评论级联删除回复）
       parameters:
@@ -515,11 +552,140 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+  /works/{id}/unpublish:
+    post:
+      summary: 下架自己的作品（published → draft，publishedAt 置空）
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+      responses:
+        '200':
+          description: 已下架作品
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Work' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /comments/{id}/like:
+    put:
+      summary: 点赞 / 取消点赞评论（幂等切换）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '200':
+          description: 最新点赞状态
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  liked: { type: boolean }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /comments/{id}/reports:
+    post:
+      summary: 举报评论（同一用户对同一评论只能有一条待处理举报）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '201':
+          description: 举报已创建
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /moderation/reports:
+    get:
+      summary: 举报列表（运营后台；需要 X-Moderator-Token）
+      security:
+        - moderatorToken: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: pending（默认）| resolved | dismissed
+          schema:
+            type: string
+            enum: [pending, resolved, dismissed]
+            default: pending
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Report 列表（创建时间倒序）
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Report' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /moderation/reports/{id}/resolve:
+    post:
+      summary: 处理举报（dismiss 忽略 / delete_comment 删除被举报评论）
+      security:
+        - moderatorToken: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [dismiss, delete_comment] }
+                note: { type: string, maxLength: 200, nullable: true }
+      responses:
+        '200':
+          description: 处理后的举报
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
+    moderatorToken:
+      type: apiKey
+      in: header
+      name: X-Moderator-Token
   parameters:
     WorkId:
       name: id
@@ -615,6 +781,18 @@ components:
         coverColor: { type: string }
         coverUrl: { type: string, nullable: true }
         durationSeconds: { type: integer, nullable: true }
+    Report:
+      type: object
+      required: [id, targetType, targetId, reason, status, createdAt]
+      properties:
+        id: { type: string }
+        targetType: { type: string, enum: [comment] }
+        targetId: { type: string }
+        reason: { type: string }
+        status: { type: string, enum: [pending, resolved, dismissed] }
+        createdAt: { type: string, format: date-time }
+        reviewedAt: { type: string, nullable: true, format: date-time }
+        note: { type: string, nullable: true }
     WorkSummary:
       type: object
       description: 列表用作品摘要：不含正文，带统计（v2.0）
@@ -737,7 +915,7 @@ components:
         communityName: { type: string }
     Comment:
       type: object
-      required: [id, articleId, authorId, parentId, replyToUserId, replyToNickname, body, createdAt, author]
+      required: [id, articleId, authorId, parentId, replyToUserId, replyToNickname, body, likes, liked, editedAt, createdAt, author]
       properties:
         id: { type: string }
         articleId: { type: string }
@@ -746,6 +924,9 @@ components:
         replyToUserId: { type: string, nullable: true }
         replyToNickname: { type: string, nullable: true }
         body: { type: string }
+        likes: { type: integer }
+        liked: { type: boolean }
+        editedAt: { type: string, nullable: true, format: date-time }
         createdAt: { type: string, format: date-time }
         author: { $ref: '#/components/schemas/User' }
     CommentThread:

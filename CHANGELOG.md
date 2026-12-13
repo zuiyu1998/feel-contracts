@@ -72,6 +72,26 @@
 
 **迁移**：列表卡片改用 `excerpt` 展示摘要、直接读 `stats`（无需再单独请求详情）；需要正文时请求 `GET /works/{id}`。
 
+### v3.0.0 · 2026-12-13
+
+**评论**：
+
+- `Comment` 增加 `likes` / `liked` / `editedAt`；
+- `PUT /comments/{id}/like` 幂等点赞切换；
+- `PATCH /comments/{id}` 作者编辑（1–200 字，写入 `editedAt`）；
+- `POST /comments/{id}/reports` 举报评论（同一用户同一评论只能有一条 pending 举报，409）。
+
+**作品**：
+
+- `POST /works/{id}/unpublish` 下架（published → draft，`publishedAt` 置空，409 `not_published`）；
+- `DELETE /works/{id}` 软删除，之后任何读取都 404；徽章证据仍可解析标题。
+
+**举报审核**：
+
+- 新增 `Report` schema 与运营接口 `GET /moderation/reports`、`POST /moderation/reports/{id}/resolve`；
+- 鉴权使用 `X-Moderator-Token`（apiKey，`MODERATOR_TOKEN` 配置），不占用用户 Bearer token；
+- 处理结果：`dismiss`（忽略）或 `delete_comment`（删除被举报评论，级联回复）。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
