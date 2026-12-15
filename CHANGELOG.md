@@ -149,6 +149,16 @@
 - 传入 `cover` 时草稿的 `coverUrl` 直接指向保存后的 `/media/{id}`；
 - 其余语义不变（首行标题、正文 ≤20000 字、UTF-8、文件 ≤256KB）。
 
+### v4.6.0 · 2026-12-15
+
+**基于角色的权限管理（向后兼容，minor）**：
+
+- 权限模型 `Permission`：`reports:read`、`reports:resolve`、`roles:manage`；
+- 角色 → 权限：`member` 无管理权限；`moderator` = reports:read + reports:resolve；`operator` 额外拥有 roles:manage；
+- `Session` 增加 `permissions`（当前会话权限数组，游客为空数组）；
+- 新增 `GET /moderation/users`（`roles:manage`）：用户列表，支持 `role` 筛选与 keyset 分页；
+- 审核接口 403 语义：缺少对应权限时返回 `403 forbidden`。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；

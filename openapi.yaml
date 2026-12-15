@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 4.5.0
+  version: 4.6.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -750,6 +750,30 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+  /moderation/users:
+    get:
+      summary: 用户列表（仅 roles:manage 权限）
+      description: 按创建时间倒序；可按角色筛选；不含已注销用户。
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: role
+          in: query
+          schema: { type: string, enum: [member, moderator, operator] }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: 用户列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /moderation/users/{id}/role:
     patch:
       summary: 修改用户角色（仅 operator）
@@ -951,9 +975,16 @@ components:
           type: string
           enum: [member, moderator, operator]
           description: 成员 / 社区管理员（可审核举报）/ 运营（可改角色）
+    Permission:
+      type: string
+      enum:
+        - "reports:read"
+        - "reports:resolve"
+        - "roles:manage"
+
     Session:
       type: object
-      required: [signedIn, user]
+      required: [signedIn, user, permissions]
       properties:
         token:
           type: string
@@ -961,6 +992,10 @@ components:
         signedIn: { type: boolean }
         user:
           oneOf: [{ $ref: '#/components/schemas/User' }, { type: 'null' }]
+        permissions:
+          type: array
+          description: 当前会话拥有的权限（由角色派生；游客为空数组）
+          items: { $ref: '#/components/schemas/Permission' }
     Work:
       type: object
       required: [id, authorId, communityId, title, body, status, publishedAt, updatedAt, kind, coverColor, coverUrl, durationSeconds]
