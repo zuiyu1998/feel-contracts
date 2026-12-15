@@ -11,6 +11,14 @@
 - 未登录写操作返回 `401 unauthorized`；前端弹登录提示并跳转 `Login`。
 - 详细权限矩阵见 [authorization.md](authorization.md)。
 
+## 1.1 注册与登录（v4.4）
+
+- 注册：手机号（11 位，全局唯一）+ 昵称（2–20 字，全局唯一）；成功后自动登录并返回 token。
+- 手机号已注册返回 `409 phone_exists`，昵称重复返回 `409 nickname_taken`。
+- 登录只接受已注册手机号；未注册返回 `404 account_not_found`（提示去注册）。
+- 演示环境验证码固定 `123456`。
+- 注销（`DELETE /me`）解除手机号绑定，同一手机号可重新注册为新账号。
+
 ## 2. 资料（User）
 
 - 昵称：2–20 字符、全局唯一、**30 天只能修改一次**（`nicknameChangedAt`）。
@@ -35,6 +43,12 @@
 - 发布：`publishedAt` 置为当前时间；重复发布 `409 already_published`。
 - 下架：published → draft，`publishedAt` 清空；未发布返回 `409 not_published`。
 - 删除：软删除，之后读取一律 `404`；徽章证据仍保留标题。
+
+## 3.2 媒体上传与导入（v4.3）
+
+- `POST /media`：png/jpeg/webp/gif，大小 ≤ `MEDIA_MAX_BYTES`，返回 `Media { id, url, mime, size }`；`GET /media/{id}` 公开读取。
+- `POST /works/import`：Markdown / 纯文本（UTF-8，≤ 256KB）首行作为标题、其余作为正文，生成草稿；格式不对返回 415，过大返回 413。
+- `Work.coverUrl` 允许本服务 `/media/{id}` 地址。
 
 ## 4. 评论（Comment）
 

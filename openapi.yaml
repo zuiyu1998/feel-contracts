@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 4.3.0
+  version: 4.4.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -21,6 +21,34 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Session' }
+  /auth/register:
+    post:
+      summary: 注册新用户（手机号 + 昵称；注册成功后自动登录）
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, nickname]
+              properties:
+                phone:
+                  type: string
+                  pattern: '^1\d{10}$'
+                nickname:
+                  type: string
+                  minLength: 2
+                  maxLength: 20
+      responses:
+        '201':
+          description: Session（已登录）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /auth/login:
     post:
       summary: 手机号 + 验证码登录（mock 验证码固定 123456）
@@ -42,6 +70,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Session' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /auth/logout:
     post:
       summary: 退出登录

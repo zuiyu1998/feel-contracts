@@ -16,6 +16,14 @@ User 1 ── N ActivityEvent（作品发布 / 徽章派发）
 
 ## 2. 实体说明
 
+### 账号绑定（v4.4）
+
+- 手机号与 User 一一绑定（服务端保存，不通过 User schema 暴露）；注销后解绑，可重新注册。
+
+### Media（v4.3）
+
+- `{ id, url, mime, size }`；图片存储，`GET /media/{id}` 公开读取。
+
 ### User
 
 - v4.2 注销：`DELETE /me` 后昵称变为「已注销用户」、头像色置灰、`nicknameChangedAt` 清空；作品软删除，评论保留。

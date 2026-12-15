@@ -132,6 +132,15 @@
 - `Work.coverUrl` 允许本服务 `/media/{id}` 地址（不再只接受 http(s) 外链）；
 - 新增 `413 PayloadTooLarge` / `415 UnsupportedMediaType` 响应组件。
 
+### v4.4.0 · 2026-12-15
+
+**注册新用户**：
+
+- 新增 `POST /auth/register`：手机号（11 位）+ 昵称（2–20 字）注册，成功后自动登录并返回 `Session`（含 token）；
+- 手机号全局唯一（已注册返回 `409 phone_exists`），昵称沿用唯一约束（`409 nickname_taken`）；
+- `POST /auth/login` 对未注册手机号返回 `404 account_not_found`；
+- 注销（`DELETE /me`）会解除手机号绑定，之后可用同一手机号重新注册。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
