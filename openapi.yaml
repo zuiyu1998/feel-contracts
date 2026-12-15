@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 4.6.0
+  version: 4.7.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -571,10 +571,11 @@ paths:
               properties:
                 title: { type: string, minLength: 1, maxLength: 100 }
                 body: { type: string, maxLength: 20000 }
-                kind: { type: string, enum: [article, video] }
+                kind: { type: string, enum: [article, video, question, answer] }
                 coverColor: { type: string, minLength: 1, maxLength: 32 }
                 coverUrl: { type: string, nullable: true, maxLength: 2048 }
                 durationSeconds: { type: integer, nullable: true, minimum: 1 }
+                questionId: { type: string, nullable: true, maxLength: 200 }
       responses:
         '201':
           description: 新建草稿
@@ -724,6 +725,25 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /works/{id}/answers:
+    get:
+      summary: 问题的回答列表（已发布，按发布时间倒序，keyset 分页）
+      description: 仅当 id 是存在的问题（kind=question）时返回；否则 404。
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: 回答列表（WorkSummary）
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/WorkSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /works/{id}/reports:
     post:
@@ -998,7 +1018,7 @@ components:
           items: { $ref: '#/components/schemas/Permission' }
     Work:
       type: object
-      required: [id, authorId, communityId, title, body, status, publishedAt, updatedAt, kind, coverColor, coverUrl, durationSeconds]
+      required: [id, authorId, communityId, title, body, status, publishedAt, updatedAt, kind, coverColor, coverUrl, durationSeconds, questionId]
       properties:
         id: { type: string }
         authorId: { type: string }
@@ -1008,13 +1028,17 @@ components:
         status: { type: string, enum: [draft, published] }
         publishedAt: { type: string, nullable: true, format: date-time }
         updatedAt: { type: string, format: date-time }
-        kind: { type: string, enum: [article, video] }
+        kind: { type: string, enum: [article, video, question, answer] }
         coverColor: { type: string }
         coverUrl:
           type: string
           nullable: true
           description: "http(s) 外链或本服务 /media/{id} 地址"
         durationSeconds: { type: integer, nullable: true }
+        questionId:
+          type: string
+          nullable: true
+          description: 仅 kind=answer：所回答的问题作品 id；其他类型为 null
     Report:
       type: object
       required: [id, targetType, targetId, reason, status, createdAt]
@@ -1038,7 +1062,7 @@ components:
     WorkSummary:
       type: object
       description: 列表用作品摘要：不含正文，带统计（v2.0）
-      required: [id, authorId, communityId, title, excerpt, status, publishedAt, updatedAt, kind, coverColor, coverUrl, durationSeconds, stats]
+      required: [id, authorId, communityId, title, excerpt, status, publishedAt, updatedAt, kind, coverColor, coverUrl, durationSeconds, stats, questionId]
       properties:
         id: { type: string }
         authorId: { type: string }
@@ -1050,13 +1074,17 @@ components:
         status: { type: string, enum: [draft, published] }
         publishedAt: { type: string, nullable: true, format: date-time }
         updatedAt: { type: string, format: date-time }
-        kind: { type: string, enum: [article, video] }
+        kind: { type: string, enum: [article, video, question, answer] }
         coverColor: { type: string }
         coverUrl:
           type: string
           nullable: true
           description: "http(s) 外链或本服务 /media/{id} 地址"
         durationSeconds: { type: integer, nullable: true }
+        questionId:
+          type: string
+          nullable: true
+          description: 仅 kind=answer：所回答的问题作品 id；其他类型为 null
         stats: { $ref: '#/components/schemas/ArticleStats' }
     ArticleStats:
       type: object
@@ -1199,7 +1227,7 @@ components:
                 excerpt: { type: string }
                 coverUrl: { type: string, nullable: true }
                 coverColor: { type: string }
-                kind: { type: string, enum: [article, video] }
+                kind: { type: string, enum: [article, video, question, answer] }
                 uniqueViews: { type: integer }
                 savedBy: { type: integer }
                 likes: { type: integer }

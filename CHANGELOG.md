@@ -159,6 +159,16 @@
 - 新增 `GET /moderation/users`（`roles:manage`）：用户列表，支持 `role` 筛选与 keyset 分页；
 - 审核接口 403 语义：缺少对应权限时返回 `403 forbidden`。
 
+### v4.7.0 · 2026-12-16
+
+**问答与文章平级（向后兼容，minor）**：
+
+- `Work.kind` 增加 `question`（提问）与 `answer`（回答）；两者与文章/视频同属作品，共用草稿、发布、下架、删除、评论、点赞、收藏、举报链路；
+- 作品与摘要增加 `questionId`（仅 `kind=answer` 有值，指向问题作品 id）；
+- `POST /works` 支持 `kind=question`（不接受 `durationSeconds`）与 `kind=answer`（必须提供 `questionId`，且必须指向存在且未删除的问题作品；非回答类型不接受 `questionId`）；
+- 新增 `GET /works/{id}/answers`：问题的已发布回答列表（WorkSummary，按发布时间倒序，keyset 分页）；id 非问题作品或不存在时返回 404；
+- 删除问题（`DELETE /works/{id}` 或审核删除）时，其下回答一并软删除。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
