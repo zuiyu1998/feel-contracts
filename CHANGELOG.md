@@ -106,6 +106,14 @@
 - `POST /works/{id}/reports` 举报作品；`Report.targetType` 增加 `work`；
 - 处理决定增加 `delete_work`（软删除作品）；决定必须与举报对象匹配。
 
+### v4.1.0 · 2026-12-15
+
+**token 刷新（向后兼容，minor）**：
+
+- 新增 `POST /auth/refresh`：用当前 Bearer token 换一个新 token；
+- 轮换语义：旧 token 立即失效（并发刷新只有一个成功），有效期从刷新时刻重新计算；
+- 过期 / 失效 / 缺失 token 返回 `401 unauthorized`；响应为 `Session`（含新 `token`）。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
