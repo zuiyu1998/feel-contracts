@@ -44,6 +44,13 @@
 - 下架：published → draft，`publishedAt` 清空；未发布返回 `409 not_published`。
 - 删除：软删除，之后读取一律 `404`；徽章证据仍保留标题。
 
+## 3.3 问答（v4.7）
+
+- 提问（`kind=question`）与回答（`kind=answer`）都是作品：共用统计、收藏、点赞、评论、举报、审核与发布链路；
+- 回答通过 `questionId` 归属到问题；创建回答时必须指向存在且未删除的问题；
+- 问题详情页读取 `GET /works/{id}/answers` 获取已发布回答（WorkSummary，倒序分页）；
+- 删除问题会级联软删除其下所有回答；回答单独删除不影响问题。
+
 ## 3.2 媒体上传与导入（v4.3）
 
 - `POST /media`：png/jpeg/webp/gif，大小 ≤ `MEDIA_MAX_BYTES`，返回 `Media { id, url, mime, size }`；`GET /media/{id}` 公开读取。

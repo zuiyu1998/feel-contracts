@@ -36,6 +36,14 @@ User 1 ── N ActivityEvent（作品发布 / 徽章派发）
 | `commentCount` / `repliesReceived`            | 辅助信息（不参与第一印象排序）        |
 | `nicknameChangedAt`                           | 最近改名时间；30 天限改一次           |
 
+### 问答（v4.7）
+
+- `Work.kind` 新增 `question`（提问）与 `answer`（回答），与文章/视频同级共用作品链路（草稿/发布/下架/删除/评论/点赞/收藏/举报）；
+- `questionId`：仅 `kind=answer` 有值，指向问题作品 id；其他类型为 null；
+- `POST /works`：`question` 不接受 `durationSeconds`；`answer` 必须提供指向存在且未删除问题的 `questionId`；非回答类型不接受 `questionId`；
+- `GET /works/{id}/answers`：问题的已发布回答列表（WorkSummary，按发布时间倒序，keyset 分页）；非问题或不存在返回 404；
+- 删除问题（作者删除或审核删除）时，其下回答一并软删除。
+
 ### WorkSummary（列表摘要，v2.0）
 
 列表接口（社区代表作 / 推荐 / 我的作品）返回 `WorkSummary`：不含 `body`，用 `excerpt`（60 字）与内联 `stats`。需要正文时请求 `GET /works/{id}`。
