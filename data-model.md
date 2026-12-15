@@ -26,6 +26,10 @@ User 1 ── N ActivityEvent（作品发布 / 徽章派发）
 | `commentCount` / `repliesReceived`            | 辅助信息（不参与第一印象排序）        |
 | `nicknameChangedAt`                           | 最近改名时间；30 天限改一次           |
 
+### WorkSummary（列表摘要，v2.0）
+
+列表接口（社区代表作 / 推荐 / 我的作品）返回 `WorkSummary`：不含 `body`，用 `excerpt`（60 字）与内联 `stats`。需要正文时请求 `GET /works/{id}`。
+
 ### Work（作品）
 
 - `kind`：`article`（图文）/ `video`（视频，封面占位）。
@@ -47,6 +51,9 @@ User 1 ── N ActivityEvent（作品发布 / 徽章派发）
 
 ### Comment
 
+- v3.0 增加 `likes` / `liked` / `editedAt`；评论点赞独立计数，不产徽章。
+- 举报：`POST /comments/{id}/reports`；同一用户对同一评论只能有一条 pending。
+
 - 两级楼中楼：`parentId` 为一级评论 id；一级评论为 null。
 - `replyToUserId` / `replyToNickname`：回复某条回复时展示「回复 @昵称」。
 - 删除一级评论级联删除其回复；只能删除自己的评论；200 字上限。
@@ -55,6 +62,15 @@ User 1 ── N ActivityEvent（作品发布 / 徽章派发）
 
 - 三档反馈：`feel` / `want` / `pass`。
 - 双向 `feel|want` 成立即 `Connection`；MVP 不展示连接列表（v13）。
+
+### Report（v3/v4）
+
+- `targetType: comment | work`；`status: pending | resolved | dismissed`。
+- 处理决定：`dismiss` / `delete_comment`（级联删除回复）/ `delete_work`（软删除）。
+
+### 用户角色（v4.0）
+
+- `User.role: member | moderator | operator`；审核接口使用用户 Bearer + 角色，不占用 `X-Moderator-Token`。
 
 ### ActivityEvent
 

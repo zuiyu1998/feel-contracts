@@ -28,13 +28,21 @@
 - 收藏 / 点赞：幂等切换（`PUT`），返回最新状态；点赞与收藏**不产徽章**。
 - 计数口径：`views`（总阅读）、`uniqueViews`（去重）、`savedBy`（收藏）、`likes`（点赞）。
 
+## 3.1 发布链路（v1.2 / v3.0）
+
+- 新建作品为草稿；标题 1–100 字、正文 ≤20000 字；视频必须带 `durationSeconds`。
+- 只有草稿可编辑；已发布返回 `409 work_locked`。
+- 发布：`publishedAt` 置为当前时间；重复发布 `409 already_published`。
+- 下架：published → draft，`publishedAt` 清空；未发布返回 `409 not_published`。
+- 删除：软删除，之后读取一律 `404`；徽章证据仍保留标题。
+
 ## 4. 评论（Comment）
 
 - 两层楼中楼：一级评论 `parentId = null`；回复的 `parentId` 指向一级评论。
 - 回复某条回复时记录 `replyToUserId`，展示「回复 @昵称」；深度不允许超过 2。
 - 正文 1–200 字；空内容 `400 comment_empty`，超长 `400 comment_too_long`。
 - 只能删除自己的评论（`403 forbidden`）；删除一级评论**级联删除**其回复。
-- v1 不做评论点赞、编辑、举报；评论不产徽章、不进第一印象。
+- v3.0 支持评论点赞（独立计数）、作者编辑（写入 `editedAt`）、评论举报；v1.1 不做评论 UI 举报入口。
 - 一级评论按时间倒序，回复按时间正序。
 
 ## 5. 徽章（Badge）
@@ -72,9 +80,15 @@
 | 评论       | 一级倒序 + 回复正序，全量（v1 不分页）                                |
 | 动态       | 时间倒序，最多 30                                                     |
 
-## 9. 开发接口（仅演示）
+## 9. 举报与审核（v3/v4）
 
-- `simulate-reads`、`advance-day`、`reset`、`switch-user` 只在开发包/内测使用。
+- 同一用户对同一目标只能有一条 `pending` 举报（409）。
+- 审核仅 `moderator` / `operator`；处理结果 `dismiss` / `delete_comment` / `delete_work`，决定必须与对象匹配。
+- 运营（operator）可修改他人角色，不能改自己；审核使用用户 Bearer + 角色。
+
+## 10. 开发接口（仅演示）
+
+- `simulate-reads`、`advance-day`、`reset`、`switch-user` 只在开发包/内测使用；v1.2 起需要登录。
 - 正式包隐藏 DevPanel 入口（`__DEV__`）。
 
 ## 10. 决策映射
