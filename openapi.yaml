@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 4.4.0
+  version: 4.5.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -798,6 +798,15 @@ paths:
                   type: string
                   format: binary
                   description: .md / .markdown / .txt，≤256KB
+                cover:
+                  type: string
+                  format: binary
+                  description: 可选封面图片（png/jpeg/webp/gif，≤ MEDIA_MAX_BYTES）
+                coverColor:
+                  type: string
+                  minLength: 1
+                  maxLength: 32
+                  description: 可选封面底色，默认 #E5E7EB
       responses:
         '201':
           description: 新建草稿

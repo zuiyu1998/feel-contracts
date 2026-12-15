@@ -141,6 +141,14 @@
 - `POST /auth/login` 对未注册手机号返回 `404 account_not_found`；
 - 注销（`DELETE /me`）会解除手机号绑定，之后可用同一手机号重新注册。
 
+### v4.5.0 · 2026-12-15
+
+**文章导入支持封面（向后兼容，minor）**：
+
+- `POST /works/import` 增加可选 multipart 字段 `cover`（封面图片，校验规则同 `POST /media`）与 `coverColor`（封面底色，默认 `#E5E7EB`）；
+- 传入 `cover` 时草稿的 `coverUrl` 直接指向保存后的 `/media/{id}`；
+- 其余语义不变（首行标题、正文 ≤20000 字、UTF-8、文件 ≤256KB）。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
