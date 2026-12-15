@@ -28,6 +28,7 @@
 | 删除评论                                 | ❌ 401 | ✅ 仅自己的（403 他人）      | `DELETE /comments/{id}`                         |
 | 编辑资料                                 | ❌ 401 | ✅                           | `PATCH /me`                                     |
 | 退出登录                                 | —      | ✅                           | `POST /auth/logout`                             |
+| 注销账号                                 | ❌ 401 | ✅ 仅自己                    | `DELETE /me`                                    |
 | 开发接口                                 | ❌ 401 | ✅（v1.2 起需登录）          | `/dev/*`                                        |
 | 举报评论 / 作品                          | ❌ 401 | ✅（同一目标仅一条 pending） | `/comments/{id}/reports`、`/works/{id}/reports` |
 | 审核举报                                 | ❌     | 仅 moderator / operator      | `/moderation/reports*`                          |
