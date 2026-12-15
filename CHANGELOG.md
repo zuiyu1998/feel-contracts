@@ -122,6 +122,16 @@
 - 服务端语义：匿名化资料（昵称/首字/头像色）、删除手机号绑定与全部会话 token、软删除该用户的作品；评论保留但显示为「已注销用户」；
 - 手机号绑定删除后可重新注册为新账号；徽章证据作品仍保留标题。
 
+### v4.3.0 · 2026-12-15
+
+**文章上传（向后兼容，minor）**：
+
+- `POST /media` 上传图片（png/jpeg/webp/gif，≤ `MEDIA_MAX_BYTES`），返回 `Media`（id/url/mime/size）；
+- `GET /media/{id}` 公开读取图片，可长期缓存；
+- `POST /works/import` 上传 Markdown / 纯文本生成草稿（首行标题 + 正文，UTF-8，≤256KB）；
+- `Work.coverUrl` 允许本服务 `/media/{id}` 地址（不再只接受 http(s) 外链）；
+- 新增 `413 PayloadTooLarge` / `415 UnsupportedMediaType` 响应组件。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；

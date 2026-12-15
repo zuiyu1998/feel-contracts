@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 4.2.0
+  version: 4.3.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -751,6 +751,80 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+  /works/import:
+    post:
+      summary: 上传文章文件（Markdown / 纯文本）生成草稿
+      description: |
+        首个非空行作为标题（`# ` 前缀会被去掉），其余内容作为正文。
+        文件必须是 UTF-8，正文不超过 20000 字；生成的草稿可通过 PATCH /works/{id} 继续编辑。
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: .md / .markdown / .txt，≤256KB
+      responses:
+        '201':
+          description: 新建草稿
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Work' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /media:
+    post:
+      summary: 上传图片（封面 / 正文配图）
+      description: 支持 png / jpeg / webp / gif，单张不超过 MEDIA_MAX_BYTES（默认 5MB）。
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: 已保存
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Media' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /media/{id}:
+    get:
+      summary: 读取已上传的图片（公开，可长期缓存）
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '200':
+          description: 图片二进制
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+            image/gif: { schema: { type: string, format: binary } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 components:
   securitySchemes:
     bearerAuth:
@@ -797,6 +871,16 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
     Conflict:
       description: 唯一性或限改冲突
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    PayloadTooLarge:
+      description: 请求体或文件过大
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UnsupportedMediaType:
+      description: 不支持的文件类型
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -853,7 +937,10 @@ components:
         updatedAt: { type: string, format: date-time }
         kind: { type: string, enum: [article, video] }
         coverColor: { type: string }
-        coverUrl: { type: string, nullable: true }
+        coverUrl:
+          type: string
+          nullable: true
+          description: "http(s) 外链或本服务 /media/{id} 地址"
         durationSeconds: { type: integer, nullable: true }
     Report:
       type: object
@@ -867,6 +954,14 @@ components:
         createdAt: { type: string, format: date-time }
         reviewedAt: { type: string, nullable: true, format: date-time }
         note: { type: string, nullable: true }
+    Media:
+      type: object
+      required: [id, url, mime, size]
+      properties:
+        id: { type: string }
+        url: { type: string, description: 可直接用于 coverUrl 或正文图片的地址 }
+        mime: { type: string, enum: [image/png, image/jpeg, image/webp, image/gif] }
+        size: { type: integer, description: 字节数 }
     WorkSummary:
       type: object
       description: 列表用作品摘要：不含正文，带统计（v2.0）
@@ -884,7 +979,10 @@ components:
         updatedAt: { type: string, format: date-time }
         kind: { type: string, enum: [article, video] }
         coverColor: { type: string }
-        coverUrl: { type: string, nullable: true }
+        coverUrl:
+          type: string
+          nullable: true
+          description: "http(s) 外链或本服务 /media/{id} 地址"
         durationSeconds: { type: integer, nullable: true }
         stats: { $ref: '#/components/schemas/ArticleStats' }
     ArticleStats:
