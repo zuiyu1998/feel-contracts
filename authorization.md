@@ -17,6 +17,13 @@
 - 会话：`GET /session` 返回 `{ signedIn, user }`；登出 `POST /auth/logout`。
 - 正式环境使用 `Authorization: Bearer <token>`；token 由 `POST /auth/login` 返回。
 
+## 1.1 权限模型（v4.6）
+
+- 权限：`reports:read`、`reports:resolve`、`roles:manage`；
+- `member`：无管理权限；`moderator`：`reports:read` + `reports:resolve`；`operator`：再加 `roles:manage`；
+- `Session.permissions` 返回当前会话权限数组（游客为空）；缺权限返回 `403 forbidden`；
+- `GET /moderation/users`（`roles:manage`）：用户列表，支持 `role` 筛选与分页。
+
 ## 2. 权限矩阵（v1）
 
 | 操作                                     | guest  | member                       | 接口                                            |

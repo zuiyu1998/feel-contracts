@@ -69,6 +69,12 @@
 - **徽章不可隐藏、不可挑选**；第一印象 = 按影响力降序的前 20 枚。
 - 不提供隐藏 / 取消隐藏 / 重新排序接口。
 
+## 5.1 权限模型（v4.6）
+
+- `member` 无管理权限；`moderator` 拥有 `reports:read` / `reports:resolve`；`operator` 额外拥有 `roles:manage`。
+- 举报列表/处理需要对应权限，角色修改仅 `operator`；权限随会话实时生效。
+- 导入草稿（v4.5）可同时上传封面并以 `coverColor` 指定兜底色。
+
 ## 6. 反馈与连接（Reaction / Connection）
 
 - 三档：`feel`（有感觉）/ `want`（想认识）/ `pass`（跳过）。

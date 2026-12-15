@@ -73,6 +73,10 @@ User 1 ── N ActivityEvent（作品发布 / 徽章派发）
 - 三档反馈：`feel` / `want` / `pass`。
 - 双向 `feel|want` 成立即 `Connection`；MVP 不展示连接列表（v13）。
 
+### Permission（v4.6）
+
+- `reports:read` / `reports:resolve` / `roles:manage`；由角色映射，随 `Session.permissions` 返回。
+
 ### Report（v3/v4）
 
 - `targetType: comment | work`；`status: pending | resolved | dismissed`。
