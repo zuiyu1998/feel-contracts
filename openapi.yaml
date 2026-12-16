@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 4.8.0
+  version: 4.8.1
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -120,7 +120,9 @@ paths:
               required: [nickname, avatarColor]
               properties:
                 nickname: { type: string, minLength: 2, maxLength: 20 }
-                avatarColor: { type: string }
+                avatarColor:
+                  type: string
+                  enum: ["#F97316", "#EF4444", "#8B5CF6", "#0EA5E9", "#10B981", "#F59E0B", "#EC4899", "#64748B"]
       responses:
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
