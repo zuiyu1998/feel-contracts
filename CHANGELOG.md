@@ -192,6 +192,15 @@
 - `PATCH /me` 请求体 `avatarColor` 声明为 8 色枚举（此前只写 `type: string`，与服务端白名单校验不一致）；
 - 新增仓库根目录 `schemathesis.toml`：契约测试关闭自动注册/登录（保持未鉴权 fuzz 语义）。
 
+### v4.9.0 · 2026-12-16
+
+**修改密码 / 重置密码（向后兼容，minor）**：
+
+- 新增 `PATCH /me/password`：已登录用户校验当前密码后修改密码，成功后撤销除当前 token 外的其他会话；当前密码错误 `400 invalid_current_password`，新密码不合规 `400 invalid_password`；
+- 新增 `POST /auth/password/reset`：未登录通过手机号 + 验证码 + 新密码重置密码，成功后撤销该账号全部会话；验证码错误 `400 invalid_code`，未注册 `404 account_not_found`；
+- 验证码在开发/演示环境使用固定 mock 值（`SMS_MOCK_CODE`，默认 `123456`），生产需替换为真实短信服务；
+- 新密码规则与注册一致：8–64 个字符，以 Argon2id 哈希存储。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；

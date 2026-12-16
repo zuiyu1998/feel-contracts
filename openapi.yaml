@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 4.8.1
+  version: 4.9.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -78,6 +78,35 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /auth/password/reset:
+    post:
+      summary: 忘记密码重置（手机号 + 验证码 + 新密码；成功后撤销该账号全部会话）
+      description: |
+        验证码由短信服务下发；开发/演示环境使用固定 mock 验证码（配置 SMS_MOCK_CODE，默认 123456）。
+        手机号未注册返回 404 account_not_found；验证码错误 400 invalid_code；新密码不符合规则 400 invalid_password。
+        重置成功后该账号所有已登录会话立即失效。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code, newPassword]
+              properties:
+                phone:
+                  type: string
+                  pattern: '^1\d{10}$'
+                code: { type: string, minLength: 1, maxLength: 16 }
+                newPassword:
+                  type: string
+                  minLength: 8
+                  maxLength: 64
+      responses:
+        '204': { description: 已重置 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /auth/logout:
     post:
       summary: 退出登录
@@ -96,6 +125,27 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /me/password:
+    patch:
+      summary: 修改密码（校验当前密码；成功后撤销除当前会话外的其他会话）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string, minLength: 1 }
+                newPassword:
+                  type: string
+                  minLength: 8
+                  maxLength: 64
+      responses:
+        '204': { description: 已修改 }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /me:
