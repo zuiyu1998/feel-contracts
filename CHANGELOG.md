@@ -250,6 +250,15 @@
 - 社区内搜索：`GET /communities/{id}/works` 增加 `?q=`（≤50 字符，在社区作品标题/正文中不区分大小写搜索，可与 kind/feed/limit/cursor 组合）；
 - `POST /communities/{id}/join`、`POST /works/{id}/comments`、`POST /works/{id}/publish` 响应补充 403；新增错误码 `community_archived`(403)；新增 schema `ReportTarget`。
 
+### v5.4.0 · 2026-12-16
+
+**社区排行与发现页（向后兼容，minor）**：
+
+- 新增 `GET /discover/communities?limit=`（公开）：活跃社区推荐发现页，按热度分排序（`成员数×2 + 已发布作品数×3 + 7 日新增成员×5 + 7 日新增作品×4`），默认 10 条、最多 50；
+- 新增 `GET /communities/{id}/leaderboard/members?limit=`（公开）：成员贡献排行，`score = 已发布作品数×10 + 作品获赞数 + 社区作品下评论数`，同分按作品数、用户 id；默认 20、最多 50；
+- 新增 `GET /communities/{id}/leaderboard/works?limit=`（公开）：作品热度排行，`score = 去重阅读 + 收藏×5 + 点赞×2 + 评论×3`，同分按发布时间倒序、作品 id；默认 20、最多 50；
+- 新增 schema：`CommunityRecommendation`、`CommunityMemberRanking`、`CommunityWorkRanking`。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
