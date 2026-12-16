@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 5.0.0
+  version: 5.1.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -228,6 +228,207 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/Badge' }
+  /communities:
+    get:
+      security: []
+      summary: 社区列表（公开活跃社区，创建时间倒序，支持名称搜索与 keyset 分页）
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 50 }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Community 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Community' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      summary: 创建社区（创建者为 owner 并自动加入；每用户创建的社区数有上限）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 20 }
+                description: { type: string, maxLength: 200 }
+                avatarColor:
+                  type: string
+                  enum: ["#F97316", "#EF4444", "#8B5CF6", "#0EA5E9", "#10B981", "#F59E0B", "#EC4899", "#64748B"]
+                rules: { type: string, maxLength: 1000 }
+      responses:
+        '201':
+          description: 新建社区
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Community' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/announcements:
+    get:
+      security: []
+      summary: 社区公告列表（创建时间倒序，keyset 分页）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Announcement 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Announcement' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      summary: 发布公告（owner/admin 或平台 operator）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 100 }
+                body: { type: string, maxLength: 2000 }
+                pinned: { type: boolean }
+      responses:
+        '201':
+          description: 公告
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Announcement' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/announcements/{announcementId}:
+    patch:
+      summary: 编辑公告（owner/admin 或平台 operator）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: announcementId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, minLength: 1, maxLength: 100 }
+                body: { type: string, maxLength: 2000 }
+                pinned: { type: boolean }
+      responses:
+        '200':
+          description: 公告
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Announcement' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      summary: 删除公告（owner/admin 或平台 operator）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: announcementId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '204': { description: 已删除 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/pins:
+    post:
+      summary: 置顶或精选社区作品（owner/admin 或平台 operator；置顶每社区最多 3 篇）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workId, kind]
+              properties:
+                workId: { type: string, minLength: 1, maxLength: 200 }
+                kind: { type: string, enum: [pin, feature] }
+      responses:
+        '200':
+          description: 置顶/精选记录（幂等）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommunityPin' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/pins/{workId}:
+    delete:
+      summary: 取消置顶/精选（需 kind 查询参数）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: workId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: kind
+          in: query
+          required: true
+          schema: { type: string, enum: [pin, feature] }
+      responses:
+        '204': { description: 已取消 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /communities/{id}:
     get:
       security: []
@@ -245,6 +446,38 @@ paths:
               schema: { $ref: '#/components/schemas/Community' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    patch:
+      summary: 编辑社区资料（owner/admin 或平台 operator）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 2, maxLength: 20 }
+                description: { type: string, maxLength: 200 }
+                avatarColor:
+                  type: string
+                  enum: ["#F97316", "#EF4444", "#8B5CF6", "#0EA5E9", "#10B981", "#F59E0B", "#EC4899", "#64748B"]
+                rules: { type: string, maxLength: 1000 }
+      responses:
+        '200':
+          description: 更新后的社区
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Community' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /communities/{id}/members:
     get:
@@ -361,6 +594,10 @@ paths:
         - name: kind
           in: query
           schema: { type: string, enum: [article, video, question, answer] }
+        - name: feed
+          in: query
+          schema: { type: string, enum: [latest, pinned, featured], default: latest }
+          description: latest=已发布倒序；pinned=置顶（按置顶时间倒序）；featured=精选（按精选时间倒序）
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -901,7 +1138,7 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /moderation/reports:
     get:
-      summary: 举报列表（运营后台；需要 X-Moderator-Token）
+      summary: 举报列表（平台 moderator/operator 可见全部；社区 owner/admin/moderator 可见其管理的社区）
       security:
         - bearerAuth: []
       parameters:
@@ -913,6 +1150,11 @@ paths:
             type: string
             enum: [pending, resolved, dismissed]
             default: pending
+        - name: communityId
+          in: query
+          required: false
+          description: 按社区筛选（指定无权社区返回 403）
+          schema: { type: string, maxLength: 200 }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -929,7 +1171,7 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /moderation/reports/{id}/resolve:
     post:
-      summary: 处理举报（dismiss 忽略 / delete_comment 删除被举报评论）
+      summary: 处理举报（dismiss 忽略 / delete_comment 删除评论 / delete_work 软删除作品；按社区范围鉴权）
       security:
         - bearerAuth: []
       parameters:
@@ -1281,9 +1523,10 @@ components:
           description: 仅 kind=answer：所回答的问题作品 id；其他类型为 null
     Report:
       type: object
-      required: [id, targetType, targetId, reason, status, createdAt]
+      required: [id, communityId, targetType, targetId, reason, status, createdAt]
       properties:
         id: { type: string }
+        communityId: { type: string }
         targetType: { type: string, enum: [comment, work] }
         targetId: { type: string }
         reason: { type: string }
@@ -1345,6 +1588,26 @@ components:
         saved: { type: boolean }
         liked: { type: boolean }
         communityName: { type: string }
+    Announcement:
+      type: object
+      required: [id, communityId, authorId, title, body, pinned, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        communityId: { type: string }
+        authorId: { type: string }
+        title: { type: string }
+        body: { type: string }
+        pinned: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CommunityPin:
+      type: object
+      required: [communityId, workId, kind, pinnedAt]
+      properties:
+        communityId: { type: string }
+        workId: { type: string }
+        kind: { type: string, enum: [pin, feature] }
+        pinnedAt: { type: string, format: date-time }
     CommunityRole:
       type: string
       enum: [owner, admin, moderator, member]
@@ -1367,6 +1630,8 @@ components:
         joined: { type: boolean }
         myRole:
           oneOf: [{ $ref: '#/components/schemas/CommunityRole' }, { type: 'null' }]
+        latestAnnouncement:
+          oneOf: [{ $ref: '#/components/schemas/Announcement' }, { type: 'null' }]
     CommunityMember:
       type: object
       required: [user, badgeCount, lastActiveAt, role, joinedAt]

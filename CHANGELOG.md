@@ -220,6 +220,16 @@
 - 作品列表/推荐按社区隔离；`GET /communities/{id}/works` 支持 `kind` 筛选；
 - 数据：`communities` 增加 description/avatar_color/rules/status/updated_at；新增 `community_members` 表（回填现有用户）。
 
+### v5.1.0 · 2026-12-16
+
+**社区维度迭代 2（向后兼容，minor）**：
+
+- 新增 `GET /communities`（社区列表，名称搜索 + keyset 分页）、`POST /communities`（创建，创建者为 owner，每用户上限 `MAX_COMMUNITIES_PER_USER`）、`PATCH /communities/{id}`（编辑资料，owner/admin/operator）；名称唯一冲突 `409 community_name_taken`，超限 `409 community_limit_reached`；
+- 新增公告：`GET/POST /communities/{id}/announcements`、`PATCH/DELETE /communities/{id}/announcements/{announcementId}`；`Community` 增加 `latestAnnouncement`（null 或最新公告）；
+- 新增置顶/精选：`POST /communities/{id}/pins`（`kind: pin|feature`，置顶每社区最多 3 篇，超限 `409 pin_limit_reached`）、`DELETE /communities/{id}/pins/{workId}?kind=pin|feature`；`GET /communities/{id}/works` 增加 `?feed=latest|pinned|featured`；
+- 举报按社区：`Report` 增加 `communityId`；`GET /moderation/reports` 增加 `?communityId=` 筛选，平台 moderator/operator 可见全部，社区 owner/admin/moderator 仅可见并处理其管理的社区；
+- 新增 schema：`Announcement`、`CommunityPin`。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
