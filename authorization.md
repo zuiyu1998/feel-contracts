@@ -26,23 +26,31 @@
 
 ## 2. 权限矩阵（v1）
 
-| 操作                                     | guest  | member                       | 接口                                                     |
-| ---------------------------------------- | ------ | ---------------------------- | -------------------------------------------------------- |
-| 浏览社区 / 作品 / 评论 / 第一印象 / 动态 | ✅     | ✅                           | 所有 GET                                                 |
-| 浏览提问 / 回答列表                      | ✅     | ✅                           | `GET /works/{id}`、`GET /works/{id}/answers`（游客可读） |
-| 提交三档反馈                             | ❌ 401 | ✅                           | `POST /users/{id}/reactions`                             |
-| 收藏 / 点赞切换                          | ❌ 401 | ✅                           | `PUT /works/{id}/save`、`/like`                          |
-| 发表评论 / 回复                          | ❌ 401 | ✅                           | `POST /works/{id}/comments`                              |
-| 删除评论                                 | ❌ 401 | ✅ 仅自己的（403 他人）      | `DELETE /comments/{id}`                                  |
-| 编辑资料                                 | ❌ 401 | ✅                           | `PATCH /me`                                              |
-| 重置密码                                 | ✅     | —                            | `POST /auth/password/reset`（手机号 + 验证码 + 新密码）  |
-| 修改密码                                 | ❌ 401 | ✅（校验当前密码）           | `PATCH /me/password`                                     |
-| 退出登录                                 | —      | ✅                           | `POST /auth/logout`                                      |
-| 注销账号                                 | ❌ 401 | ✅ 仅自己                    | `DELETE /me`                                             |
-| 开发接口                                 | ❌ 401 | ✅（v1.2 起需登录）          | `/dev/*`                                                 |
-| 举报评论 / 作品                          | ❌ 401 | ✅（同一目标仅一条 pending） | `/comments/{id}/reports`、`/works/{id}/reports`          |
-| 审核举报                                 | ❌     | 仅 moderator / operator      | `/moderation/reports*`                                   |
-| 修改角色                                 | ❌     | 仅 operator，不能改自己      | `/moderation/users/{id}/role`                            |
+| 操作                                     | guest  | member                                                          | 接口                                                     |
+| ---------------------------------------- | ------ | --------------------------------------------------------------- | -------------------------------------------------------- |
+| 浏览社区 / 作品 / 评论 / 第一印象 / 动态 | ✅     | ✅                                                              | 所有 GET                                                 |
+| 浏览提问 / 回答列表                      | ✅     | ✅                                                              | `GET /works/{id}`、`GET /works/{id}/answers`（游客可读） |
+| 提交三档反馈                             | ❌ 401 | ✅                                                              | `POST /users/{id}/reactions`                             |
+| 收藏 / 点赞切换                          | ❌ 401 | ✅                                                              | `PUT /works/{id}/save`、`/like`                          |
+| 发表评论 / 回复                          | ❌ 401 | ✅                                                              | `POST /works/{id}/comments`                              |
+| 删除评论                                 | ❌ 401 | ✅ 仅自己的（403 他人）                                         | `DELETE /comments/{id}`                                  |
+| 加入社区                                 | ❌ 401 | ✅（被封禁 403）                                                | `POST /communities/{id}/join`                            |
+| 退出社区                                 | ❌ 401 | ✅（owner 409）                                                 | `DELETE /communities/{id}/join`                          |
+| 创建/编辑社区                            | ❌ 401 | 创建 ✅；编辑 owner/admin/operator                              | `POST /communities`、`PATCH /communities/{id}`           |
+| 成员角色                                 | ❌     | owner/admin/operator（admin 仅 member/moderator）               | `PATCH /communities/{id}/members/{userId}/role`          |
+| 移除成员/封禁/解封/转让                  | ❌     | owner/admin/operator                                            | `DELETE /members/{userId}`、`/bans`、`PUT /owner`        |
+| 禁言/解除禁言                            | ❌     | owner/admin/moderator/operator                                  | `POST/DELETE /members/{userId}/mute`                     |
+| 公告/置顶/精选                           | ❌     | owner/admin/operator                                            | `/announcements`、`/pins`                                |
+| 审核举报（社区范围）                     | ❌     | 平台 moderator/operator 全部；社区 owner/admin/moderator 本社区 | `GET /moderation/reports`                                |
+| 编辑资料                                 | ❌ 401 | ✅                                                              | `PATCH /me`                                              |
+| 重置密码                                 | ✅     | —                                                               | `POST /auth/password/reset`（手机号 + 验证码 + 新密码）  |
+| 修改密码                                 | ❌ 401 | ✅（校验当前密码）                                              | `PATCH /me/password`                                     |
+| 退出登录                                 | —      | ✅                                                              | `POST /auth/logout`                                      |
+| 注销账号                                 | ❌ 401 | ✅ 仅自己                                                       | `DELETE /me`                                             |
+| 开发接口                                 | ❌ 401 | ✅（v1.2 起需登录）                                             | `/dev/*`                                                 |
+| 举报评论 / 作品                          | ❌ 401 | ✅（同一目标仅一条 pending）                                    | `/comments/{id}/reports`、`/works/{id}/reports`          |
+| 审核举报                                 | ❌     | 仅 moderator / operator                                         | `/moderation/reports*`                                   |
+| 修改角色                                 | ❌     | 仅 operator，不能改自己                                         | `/moderation/users/{id}/role`                            |
 
 ## 3. 错误语义
 

@@ -46,6 +46,21 @@
 - 下架：published → draft，`publishedAt` 清空；未发布返回 `409 not_published`。
 - 删除：软删除，之后读取一律 `404`；徽章证据仍保留标题。
 
+## 3.4 社区维度（v5.0–v5.2）
+
+- 多社区：`Community` 包含资料、规则、`status`、`memberCount/workCount`、`joined/myRole/latestAnnouncement`；`CommunityRole` = owner/admin/moderator/member。
+- 创建社区（v5.1）：创建者为 owner 并自动加入；名称 2–20 唯一；每用户创建上限 `MAX_COMMUNITIES_PER_USER`（mock 为 5）；超限 409。
+- 加入/退出：加入幂等；owner 不能退出（409 owner_cannot_leave）；退出主社区时切换到其他已加入社区，无其他社区返回 409 home_community_locked。
+- 角色管理：owner/admin/operator 可设置 member/moderator/admin；admin 仅可管理 member/moderator；不能设置 owner、不能改自己。
+- 成员管理（v5.2）：owner/admin/operator 可移除成员（不能移除 owner/自己；主社区成员无其他社区 409）；owner/operator 可转让 owner（原 owner 降为 admin）；owner/admin/moderator 或 operator 可禁言（1–2592000 秒）与解除；owner/admin/operator 可封禁（移出社区并禁止再次加入）与解封。
+- 参与限制：非成员/被禁言/被封禁用户在该社区发作品、导入、评论会被拒绝（403 not_community_member / community_muted / community_banned）；被封禁用户加入社区 403。
+- 公告（v5.1）：owner/admin/operator 可发布/编辑/删除；`Community.latestAnnouncement` 返回最新一条。
+- 置顶/精选（v5.1）：owner/admin/operator 可置顶或精选本社区已发布作品；置顶每社区最多 3 篇；`GET /communities/{id}/works?feed=latest|pinned|featured`。
+- 举报按社区（v5.1）：`Report.communityId`；平台 moderator/operator 可见全部，社区 owner/admin/moderator 仅可见并处理其管理社区。
+- 统计（v5.2）：`GET /communities/{id}/stats` 公开，返回成员/作品/汇总阅读/收藏/点赞/评论数与 7 日新增。
+- 动态（v5.2）：`GET /activity?communityId=` 按社区过滤作品发布与徽章派发事件。
+- 发布作品可传 `communityId`（默认用户主社区，必须是成员）；回答必须与问题同社区。
+
 ## 3.3 问答（v4.7）
 
 - 提问（`kind=question`）与回答（`kind=answer`）都是作品：共用统计、收藏、点赞、评论、举报、审核与发布链路；

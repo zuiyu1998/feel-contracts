@@ -46,6 +46,18 @@ User 1 ── N ActivityEvent（作品发布 / 徽章派发）
 - `GET /works/{id}/answers`：问题的已发布回答列表（WorkSummary，按发布时间倒序，keyset 分页）；非问题或不存在返回 404；
 - 删除问题（作者删除或审核删除）时，其下回答一并软删除。
 
+### Community（v5.0–v5.2）
+
+- `Community`: id/name/description/avatarColor/rules/status/memberCount/workCount/createdAt/joined/myRole/latestAnnouncement；
+- `CommunityRole`: owner | admin | moderator | member；`CommunityStatus`: active | archived；
+- `CommunityMembership`: 社区 ↔ 用户 + 角色 + joinedAt；`MyCommunity`: community + role + joinedAt；
+- `CommunityMember`: user + badgeCount + lastActiveAt + role + joinedAt；
+- `Announcement`: id/communityId/authorId/title/body/pinned/createdAt/updatedAt；
+- `CommunityPin`: communityId/workId/kind(pin|feature)/pinnedAt；
+- `CommunitySanction`: communityId/userId/banned/mutedUntil/reason/createdAt；
+- `CommunityStats`: memberCount/workCount/totalViews/totalUniqueViews/totalSaves/totalLikes/commentCount/newMembers7d/newWorks7d；
+- `Report.communityId`：举报归属社区。
+
 ### WorkSummary（列表摘要，v2.0）
 
 列表接口（社区代表作 / 推荐 / 我的作品）返回 `WorkSummary`：不含 `body`，用 `excerpt`（60 字）与内联 `stats`。需要正文时请求 `GET /works/{id}`。
