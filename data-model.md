@@ -16,9 +16,11 @@ User 1 ── N ActivityEvent（作品发布 / 徽章派发）
 
 ## 2. 实体说明
 
-### 账号绑定（v4.4）
+### 账号绑定与密码（v4.4 / v4.8）
 
 - 手机号与 User 一一绑定（服务端保存，不通过 User schema 暴露）；注销后解绑，可重新注册。
+- 登录凭据：`password_hash`（服务端 Argon2id 哈希，不落明文；mock 用轻量哈希）；密码规则 8–64 字符。
+- 旧的无密码账号（`password_hash` 为空）登录返回 `401 invalid_credentials`；可通过 `POST /auth/password/reset` 设新密码。
 
 ### Media（v4.3）
 

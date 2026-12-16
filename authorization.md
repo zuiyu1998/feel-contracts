@@ -35,6 +35,8 @@
 | 发表评论 / 回复                          | ❌ 401 | ✅                           | `POST /works/{id}/comments`                              |
 | 删除评论                                 | ❌ 401 | ✅ 仅自己的（403 他人）      | `DELETE /comments/{id}`                                  |
 | 编辑资料                                 | ❌ 401 | ✅                           | `PATCH /me`                                              |
+| 重置密码                                 | ✅     | —                            | `POST /auth/password/reset`（手机号 + 验证码 + 新密码）  |
+| 修改密码                                 | ❌ 401 | ✅（校验当前密码）           | `PATCH /me/password`                                     |
 | 退出登录                                 | —      | ✅                           | `POST /auth/logout`                                      |
 | 注销账号                                 | ❌ 401 | ✅ 仅自己                    | `DELETE /me`                                             |
 | 开发接口                                 | ❌ 401 | ✅（v1.2 起需登录）          | `/dev/*`                                                 |
@@ -44,16 +46,21 @@
 
 ## 3. 错误语义
 
-| 场景             | 状态码 | code                                 |
-| ---------------- | ------ | ------------------------------------ |
-| 未登录写操作     | 401    | `unauthorized`                       |
-| 手机号格式错误   | 400    | `invalid_phone`                      |
-| 昵称重复         | 409    | `nickname_taken`                     |
-| 昵称 30 天内已改 | 409    | `nickname_locked`                    |
-| 资源不存在       | 404    | `not_found`                          |
-| 删除他人评论     | 403    | `forbidden`                          |
-| 评论为空 / 超长  | 400    | `comment_empty` / `comment_too_long` |
-| 游客点赞         | 401    | `like_requires_login`                |
+| 场景                    | 状态码 | code                                 |
+| ----------------------- | ------ | ------------------------------------ |
+| 未登录写操作            | 401    | `unauthorized`                       |
+| 手机号格式错误          | 400    | `invalid_phone`                      |
+| 昵称重复                | 409    | `nickname_taken`                     |
+| 昵称 30 天内已改        | 409    | `nickname_locked`                    |
+| 资源不存在              | 404    | `not_found`                          |
+| 删除他人评论            | 403    | `forbidden`                          |
+| 评论为空 / 超长         | 400    | `comment_empty` / `comment_too_long` |
+| 用户未注册（登录/重置） | 404    | `account_not_found`                  |
+| 密码错误                | 401    | `invalid_credentials`                |
+| 密码不符合规则          | 400    | `invalid_password`                   |
+| 当前密码错误            | 400    | `invalid_current_password`           |
+| 重置验证码错误          | 401    | `invalid_code`                       |
+| 游客点赞                | 401    | `like_requires_login`                |
 
 ## 4. 实现要求
 

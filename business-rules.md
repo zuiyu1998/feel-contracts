@@ -11,18 +11,20 @@
 - 未登录写操作返回 `401 unauthorized`；前端弹登录提示并跳转 `Login`。
 - 详细权限矩阵见 [authorization.md](authorization.md)。
 
-## 1.1 注册与登录（v4.4）
+## 1.1 注册与登录（v4.8 / v4.9）
 
-- 注册：手机号（11 位，全局唯一）+ 昵称（2–20 字，全局唯一）；成功后自动登录并返回 token。
+- 注册（v4.8）：手机号（11 位，全局唯一）+ 昵称（2–20 字，全局唯一）+ **密码（8–64 字符）**；成功后自动登录并返回 token；密码仅存哈希（服务端 Argon2id），不符合规则返回 `400 invalid_password`。
 - 手机号已注册返回 `409 phone_exists`，昵称重复返回 `409 nickname_taken`。
-- 登录只接受已注册手机号；未注册返回 `404 account_not_found`（提示去注册）。
-- 演示环境验证码固定 `123456`。
+- 登录（v4.8）：`POST /auth/login { phone, password }`；未注册手机号返回 `404 account_not_found`；密码错误返回 `401 invalid_credentials`（旧的无密码账号同样返回 401）。
+- 修改密码（v4.9）：`PATCH /me/password { currentPassword, newPassword }`；当前密码错误 `400 invalid_current_password`，新密码不合规 `400 invalid_password`；成功后保留当前会话、撤销其他会话。
+- 重置密码（v4.9）：`POST /auth/password/reset { phone, code, newPassword }`；未注册 404；验证码错误 `401 invalid_code`；成功后撤销该账号全部会话；演示环境验证码固定 `123456`（`SMS_MOCK_CODE`）。
+- 演示账号（种子）：密码统一为 `feel-demo-123456`（后端 13800000001–13800000004；mock 13800138000 起）。
 - 注销（`DELETE /me`）解除手机号绑定，同一手机号可重新注册为新账号。
 
 ## 2. 资料（User）
 
 - 昵称：2–20 字符、全局唯一、**30 天只能修改一次**（`nicknameChangedAt`）。
-- 头像：8 个系统颜色 + 首字，不做上传（v1.1）。
+- 头像：8 个系统颜色 + 首字，不做上传（v1.1）；`PATCH /me` 的 `avatarColor` 取值为 8 色枚举（#F97316、#EF4444、#8B5CF6、#0EA5E9、#10B981、#F59E0B、#EC4899、#64748B）。
 - 不提供简介、外链、照片墙。
 - 昵称重复返回 `409 nickname_taken`；30 天内修改返回 `409 nickname_locked`。
 

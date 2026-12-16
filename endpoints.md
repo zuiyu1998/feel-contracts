@@ -1,7 +1,7 @@
 # 端点与错误码（共享契约）
 
 > **状态：已完成** ｜ 最后更新：2026-12-12
-> 对应当前契约 **v4.7.1**；与 [openapi.yaml](openapi.yaml) 配套的端点映射与语义说明。状态规则见 [../README.md](../README.md#文档状态)。
+> 对应当前契约 **v4.9.1**；与 [openapi.yaml](openapi.yaml) 配套的端点映射与语义说明。状态规则见 [../README.md](../README.md#文档状态)。
 
 ## 1. 通用约定
 
@@ -34,6 +34,8 @@
 | ---------------------------------- | -------------------------- | ------------------------ | ------------- |
 | `GET /session`                     | `fetchSession`             | `useSession`             | 全局          |
 | `POST /auth/login`                 | `login`                    | `useLogin`               | Login         |
+| `POST /auth/password/reset`        | `resetPassword`            | `useResetPassword`       | 重置密码      |
+| `PATCH /me/password`               | `changePassword`           | `useChangePassword`      | 修改密码      |
 | `POST /auth/logout`                | `logout`                   | `useLogout`              | MyProfile     |
 | `PATCH /me`                        | `updateProfile`            | `useUpdateProfile`       | EditProfile   |
 | `GET /me`                          | `fetchMyProfile`           | `useMyProfile`           | MyProfile     |
@@ -67,7 +69,8 @@
 - **评论**：两层楼中楼；`parentId` 指向一级评论，`replyToUserId` 生成「回复 @昵称」；删除一级评论级联删除回复。
 - **T+1 派发**：`POST /dev/advance-day` 仅演示；真实后端由定时任务在 T+1 聚合后派发。
 - **徽章不可隐藏**：没有隐藏/取消隐藏端点（v14 决策）。
-- **游客**：可读；反馈、收藏、点赞、评论、改名需登录。
+- **游客**：可读；反馈、收藏、点赞、评论、改名需登录；重置密码走手机号 + 验证码（无需登录）。
+- **密码（v4.8/v4.9）**：注册 / 登录必填 `password`（8–64 字符）；`POST /auth/login` 请求体为 `{ phone, password }`；修改密码 `PATCH /me/password`，重置密码 `POST /auth/password/reset`。
 
 ## 5. 变更流程
 
