@@ -176,6 +176,15 @@
 - `GET /works/{id}/answers` 是公开读接口（游客可读），补 `security: []`；
 - 此前漏标导致契约测试按需要鉴权校验，带无效 token 访问已存在问题时会误报 ST401。
 
+### v4.8.0 · 2026-12-16
+
+**密码注册与密码登录（破坏性变更）**：
+
+- `POST /auth/register` 请求体增加必填 `password`（8–64 个字符）；密码以 Argon2id 哈希存储，不落明文；不符合规则返回 `400 invalid_password`；
+- `POST /auth/login` 请求体改为 `{ phone, password }`（移除验证码 mock 语义）；密码错误返回 `401 invalid_credentials`，未注册手机号仍返回 `404 account_not_found`；
+- 旧的无密码账号（`password_hash` 为空）登录返回 `401 invalid_credentials`；
+- 种子演示账号（手机号 `13800000001`–`13800000004`）统一使用演示密码 `feel-demo-123456`。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
