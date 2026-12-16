@@ -259,6 +259,15 @@
 - 新增 `GET /communities/{id}/leaderboard/works?limit=`（公开）：作品热度排行，`score = 去重阅读 + 收藏×5 + 点赞×2 + 评论×3`，同分按发布时间倒序、作品 id；默认 20、最多 50；
 - 新增 schema：`CommunityRecommendation`、`CommunityMemberRanking`、`CommunityWorkRanking`。
 
+### v5.5.0 · 2026-12-16
+
+**排行榜时间窗口（向后兼容，minor）**：
+
+- `GET /communities/{id}/leaderboard/members` 与 `GET /communities/{id}/leaderboard/works` 增加可选 `?window=all|7d|30d`（默认 `all`；非法值 400）；
+- 成员榜窗口：仅统计窗口内发布的作品（`workCount` 与这些作品当前累计获赞 `likesReceived`）以及窗口内发表的本社区作品评论（`commentCount`）；
+- 作品榜窗口：仅包含窗口内发布的作品；`commentCount` 仍为作品当前全部评论数，`score` 仍按当前累计统计（去重阅读/收藏/点赞/评论）计算；
+- 排序、`rank` 与响应 schema 不变；窗口按服务端当前 UTC 时间向前 N 天计算。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；

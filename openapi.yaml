@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 5.4.0
+  version: 5.5.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -673,12 +673,16 @@ paths:
   /communities/{id}/leaderboard/members:
     get:
       security: []
-      summary: 社区成员贡献排行（作品×10 + 获赞 + 评论；同分按作品数、用户 id）
+      summary: 社区成员贡献排行（作品×10 + 获赞 + 评论；同分按作品数、用户 id；支持 ?window=all|7d|30d）
       parameters:
         - name: id
           in: path
           required: true
           schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: window
+          in: query
+          schema: { type: string, enum: [all, 7d, 30d], default: all }
+          description: 时间窗口：all=全部；7d/30d=成员榜仅统计窗口内发布作品与窗口内评论，作品榜仅包含窗口内发布作品（分数仍按当前累计统计）
         - $ref: '#/components/parameters/Limit'
       responses:
         '200':
@@ -694,12 +698,16 @@ paths:
   /communities/{id}/leaderboard/works:
     get:
       security: []
-      summary: 社区作品热度排行（去重阅读 + 收藏×5 + 点赞×2 + 评论×3；同分按发布时间倒序）
+      summary: 社区作品热度排行（去重阅读 + 收藏×5 + 点赞×2 + 评论×3；同分按发布时间倒序；支持 ?window=all|7d|30d）
       parameters:
         - name: id
           in: path
           required: true
           schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: window
+          in: query
+          schema: { type: string, enum: [all, 7d, 30d], default: all }
+          description: 时间窗口：all=全部；7d/30d=成员榜仅统计窗口内发布作品与窗口内评论，作品榜仅包含窗口内发布作品（分数仍按当前累计统计）
         - $ref: '#/components/parameters/Limit'
       responses:
         '200':
