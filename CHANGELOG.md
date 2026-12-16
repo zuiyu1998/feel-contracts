@@ -240,6 +240,16 @@
 - 动态：`GET /activity` 增加可选 `?communityId=`，按社区过滤作品发布与徽章派发事件；
 - 新增错误码：`community_banned`(403)、`community_muted`(403)。
 
+### v5.3.0 · 2026-12-16
+
+**社区维度迭代 4（向后兼容，minor）**：
+
+- 社区归档：`POST /communities/{id}/archive`、`POST /communities/{id}/unarchive`（owner/admin 或平台 operator，返回 `Community`）；归档后社区只读：`POST /join`、发帖/导入、评论、发布草稿返回 `403 community_archived`；社区列表仅展示 active，详情/列表/统计仍可读；
+- 处分列表：`GET /communities/{id}/bans?limit=&cursor=`（owner/admin/moderator 或平台 operator），返回 `CommunitySanction[]`（创建时间倒序，keyset 分页）；
+- 举报目标摘要：`Report` 增加必填 `target`（`ReportTarget | null`）：作品举报含 `workId/workTitle/authorId/excerpt`；评论举报含 `workId/workTitle/authorId/body`；
+- 社区内搜索：`GET /communities/{id}/works` 增加 `?q=`（≤50 字符，在社区作品标题/正文中不区分大小写搜索，可与 kind/feed/limit/cursor 组合）；
+- `POST /communities/{id}/join`、`POST /works/{id}/comments`、`POST /works/{id}/publish` 响应补充 403；新增错误码 `community_archived`(403)；新增 schema `ReportTarget`。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；

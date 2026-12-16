@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 5.2.0
+  version: 5.3.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -547,6 +547,28 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /communities/{id}/bans:
+    get:
+      summary: 社区封禁/禁言列表（owner/admin/moderator 或平台 operator；创建时间倒序，keyset 分页）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: CommunitySanction 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CommunitySanction' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     post:
       summary: 封禁社区成员（owner/admin 或平台 operator；移出社区并禁止再次加入）
       parameters:
@@ -590,6 +612,44 @@ paths:
           schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
       responses:
         '204': { description: 已解封 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/archive:
+    post:
+      summary: 归档社区（owner/admin 或平台 operator；归档后只读：禁止加入、发帖、导入、评论、发布）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '200':
+          description: 归档后的社区
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Community' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/unarchive:
+    post:
+      summary: 取消归档（owner/admin 或平台 operator）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '200':
+          description: 取消归档后的社区
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Community' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -687,6 +747,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CommunityMembership' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
@@ -763,6 +824,10 @@ paths:
           in: query
           schema: { type: string, enum: [latest, pinned, featured], default: latest }
           description: latest=已发布倒序；pinned=置顶（按置顶时间倒序）；featured=精选（按精选时间倒序）
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 50 }
+          description: 在社区作品内按标题/正文关键字搜索（大小写不敏感）
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -990,6 +1055,7 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '201':
           description: 新评论
           content:
@@ -1238,6 +1304,7 @@ paths:
               schema: { $ref: '#/components/schemas/Work' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -1691,9 +1758,19 @@ components:
           type: string
           nullable: true
           description: 仅 kind=answer：所回答的问题作品 id；其他类型为 null
+    ReportTarget:
+      type: object
+      required: [type, workId, workTitle, authorId, body, excerpt]
+      properties:
+        type: { type: string, enum: [work, comment] }
+        workId: { type: string, nullable: true }
+        workTitle: { type: string, nullable: true }
+        authorId: { type: string, nullable: true }
+        body: { type: string, nullable: true }
+        excerpt: { type: string, nullable: true }
     Report:
       type: object
-      required: [id, communityId, targetType, targetId, reason, status, createdAt]
+      required: [id, communityId, targetType, targetId, reason, status, createdAt, target]
       properties:
         id: { type: string }
         communityId: { type: string }
@@ -1704,6 +1781,8 @@ components:
         createdAt: { type: string, format: date-time }
         reviewedAt: { type: string, nullable: true, format: date-time }
         note: { type: string, nullable: true }
+        target:
+          oneOf: [{ $ref: '#/components/schemas/ReportTarget' }, { type: 'null' }]
     Media:
       type: object
       required: [id, url, mime, size]
