@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 4.9.1
+  version: 5.0.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -228,8 +228,176 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/Badge' }
+  /communities/{id}:
+    get:
+      security: []
+      summary: 社区详情（资料、成员数、内容数、我的角色）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '200':
+          description: Community
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Community' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/members:
+    get:
+      security: []
+      summary: 社区成员（按最近活跃倒序，支持角色筛选、昵称搜索与 keyset 分页）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: role
+          in: query
+          schema: { $ref: '#/components/schemas/CommunityRole' }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 50 }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: CommunityMember 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CommunityMember' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/join:
+    post:
+      summary: 加入社区（幂等，已加入返回现有角色）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '200':
+          description: 成员关系
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommunityMembership' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      summary: 退出社区（owner 不能直接退出；退出主社区会切换到其他已加入社区）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '204': { description: 已退出 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/members/{userId}/role:
+    patch:
+      summary: 设置社区成员角色（owner/admin 或平台 operator；不能设置 owner、不能改自己）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: { type: string, enum: [member, moderator, admin] }
+      responses:
+        '200':
+          description: CommunityMember
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommunityMember' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /me/communities:
+    get:
+      summary: 我加入的社区（含角色与加入时间）
+      responses:
+        '200':
+          description: MyCommunity 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MyCommunity' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/works:
+    get:
+      security: []
+      summary: 社区作品（已发布，支持 kind 筛选与 keyset 分页）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: kind
+          in: query
+          schema: { type: string, enum: [article, video, question, answer] }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: WorkSummary 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/WorkSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/works/recommended:
+    get:
+      security: []
+      summary: 社区推荐（热度 = 去重阅读 + 收藏 × 5，默认前 20，最多 50）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: WorkSummary 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/WorkSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /community/members:
     get:
+      deprecated: true
       security: []
       summary: 社区成员（按活跃度降序，不含自己）
       responses:
@@ -243,6 +411,7 @@ paths:
                 items: { $ref: '#/components/schemas/CommunityMember' }
   /community/works:
     get:
+      deprecated: true
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -260,6 +429,7 @@ paths:
                 items: { $ref: '#/components/schemas/WorkSummary' }
   /community/works/recommended:
     get:
+      deprecated: true
       security: []
       summary: 推荐文章（热度 = 去重阅读 + 收藏 × 5，最多 20）
       responses:
@@ -636,6 +806,7 @@ paths:
                 coverUrl: { type: string, nullable: true, maxLength: 2048 }
                 durationSeconds: { type: integer, nullable: true, minimum: 1 }
                 questionId: { type: string, nullable: true, maxLength: 200 }
+                communityId: { type: string, nullable: true, maxLength: 200 }
       responses:
         '201':
           description: 新建草稿
@@ -644,6 +815,8 @@ paths:
               schema: { $ref: '#/components/schemas/Work' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /works/{id}/publish:
     post:
@@ -912,6 +1085,10 @@ paths:
                   minLength: 1
                   maxLength: 32
                   description: 可选封面底色，默认 #E5E7EB
+                communityId:
+                  type: string
+                  maxLength: 200
+                  description: 可选所属社区 id（默认用户主社区；必须是该社区成员）
       responses:
         '201':
           description: 新建草稿
@@ -920,6 +1097,8 @@ paths:
               schema: { $ref: '#/components/schemas/Work' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /media:
@@ -1166,13 +1345,51 @@ components:
         saved: { type: boolean }
         liked: { type: boolean }
         communityName: { type: string }
+    CommunityRole:
+      type: string
+      enum: [owner, admin, moderator, member]
+    CommunityStatus:
+      type: string
+      enum: [active, archived]
+    Community:
+      type: object
+      required: [id, name, description, avatarColor, rules, status, memberCount, workCount, createdAt, joined, myRole]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        avatarColor: { type: string }
+        rules: { type: string }
+        status: { $ref: '#/components/schemas/CommunityStatus' }
+        memberCount: { type: integer }
+        workCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+        joined: { type: boolean }
+        myRole:
+          oneOf: [{ $ref: '#/components/schemas/CommunityRole' }, { type: 'null' }]
     CommunityMember:
       type: object
-      required: [user, badgeCount, lastActiveAt]
+      required: [user, badgeCount, lastActiveAt, role, joinedAt]
       properties:
         user: { $ref: '#/components/schemas/User' }
         badgeCount: { type: integer }
         lastActiveAt: { type: string, format: date-time }
+        role: { $ref: '#/components/schemas/CommunityRole' }
+        joinedAt: { type: string, format: date-time }
+    CommunityMembership:
+      type: object
+      required: [communityId, role, joinedAt]
+      properties:
+        communityId: { type: string }
+        role: { $ref: '#/components/schemas/CommunityRole' }
+        joinedAt: { type: string, format: date-time }
+    MyCommunity:
+      type: object
+      required: [community, role, joinedAt]
+      properties:
+        community: { $ref: '#/components/schemas/Community' }
+        role: { $ref: '#/components/schemas/CommunityRole' }
+        joinedAt: { type: string, format: date-time }
     BadgeRule:
       type: object
       required: [id, name, description, dimension, threshold, influence]

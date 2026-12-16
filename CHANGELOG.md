@@ -207,6 +207,19 @@
 
 - `POST /auth/password/reset` 验证码错误从 `400 invalid_code` 调整为 `401 invalid_code`（验证码属于凭证校验失败；避免 schema-valid 请求返回 400 的契约测试误报），响应声明补 `401`。
 
+### v5.0.0 · 2026-12-16
+
+**社区维度（破坏性）**：
+
+- 新增 `Community`（id/name/description/avatarColor/rules/status/memberCount/workCount/createdAt/joined/myRole）、`CommunityRole`（owner/admin/moderator/member）、`CommunityStatus`（active/archived）、`CommunityMembership`、`MyCommunity`；`CommunityMember` 增加 `role` / `joinedAt`；
+- 新增 `GET /communities/{id}`、`GET /communities/{id}/members?role=&q=&limit=&cursor=`、`POST /communities/{id}/join`、`DELETE /communities/{id}/join`、`PATCH /communities/{id}/members/{userId}/role`、`GET /me/communities`、`GET /communities/{id}/works?kind=&limit=&cursor=`、`GET /communities/{id}/works/recommended?limit=`；
+- `POST /works` 与 `POST /works/import` 增加可选 `communityId`（默认用户主社区，必须是成员）；回答必须与问题同社区；新增 `403 not_community_member`、`404`（社区不存在）；
+- 旧 `/community/members`、`/community/works`、`/community/works/recommended` 标记 `deprecated: true`：v5.0 起为兼容别名，等价于主社区（游客为默认社区 `c1`）的对应 `/communities/{id}/*` 列表；
+- 加入/退出：`owner` 不能退出（`409 owner_cannot_leave`）；退出主社区会切换到其他已加入社区，若无其他社区返回 `409 home_community_locked`；
+- 角色管理：owner/admin 可设置 member/moderator/admin（admin 仅可管理 member/moderator），平台 operator 可管理任意社区；不能设置 owner、不能改自己；
+- 作品列表/推荐按社区隔离；`GET /communities/{id}/works` 支持 `kind` 筛选；
+- 数据：`communities` 增加 description/avatar_color/rules/status/updated_at；新增 `community_members` 表（回填现有用户）。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
