@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 5.1.0
+  version: 5.2.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -425,6 +425,171 @@ paths:
       responses:
         '204': { description: 已取消 }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/stats:
+    get:
+      security: []
+      summary: 社区统计（成员数、已发布作品数、阅读/收藏/点赞汇总、评论数、7 日新增）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '200':
+          description: CommunityStats
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommunityStats' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/owner:
+    put:
+      summary: 转让社区 owner（当前 owner 或平台 operator；原 owner 变为 admin）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: 新 owner 的成员记录
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommunityMember' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/members/{userId}:
+    delete:
+      summary: 移除社区成员（owner/admin 或平台 operator；不能移除 owner/自己；主社区成员无其他社区时 409）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '204': { description: 已移除 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/members/{userId}/mute:
+    post:
+      summary: 禁言社区成员（owner/admin/moderator 或平台 operator；1–2592000 秒）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [durationSeconds]
+              properties:
+                durationSeconds: { type: integer, minimum: 1, maximum: 2592000 }
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: 社区处分记录
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommunitySanction' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      summary: 解除禁言（owner/admin/moderator 或平台 operator）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '204': { description: 已解除 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/bans:
+    post:
+      summary: 封禁社区成员（owner/admin 或平台 operator；移出社区并禁止再次加入）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId: { type: string, minLength: 1, maxLength: 200 }
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: 社区处分记录
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommunitySanction' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/bans/{userId}:
+    delete:
+      summary: 解除封禁（owner/admin 或平台 operator）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '204': { description: 已解封 }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -943,6 +1108,11 @@ paths:
     get:
       parameters:
         - $ref: '#/components/parameters/Limit'
+        - name: communityId
+          in: query
+          required: false
+          description: 仅返回该社区的动态（作品事件按作品社区，徽章事件按关联作品社区）
+          schema: { type: string, maxLength: 200 }
         - $ref: '#/components/parameters/Cursor'
       summary: 动态（已连接/互动过的人的作品发布与徽章派发，最近 30 条）
       responses:
@@ -1608,6 +1778,31 @@ components:
         workId: { type: string }
         kind: { type: string, enum: [pin, feature] }
         pinnedAt: { type: string, format: date-time }
+    CommunitySanction:
+      type: object
+      required: [communityId, userId, banned, mutedUntil, reason, createdAt]
+      properties:
+        communityId: { type: string }
+        userId: { type: string }
+        banned: { type: boolean }
+        mutedUntil:
+          oneOf: [{ type: string, format: date-time }, { type: 'null' }]
+        reason: { type: string }
+        createdAt: { type: string, format: date-time }
+    CommunityStats:
+      type: object
+      required: [communityId, memberCount, workCount, totalViews, totalUniqueViews, totalSaves, totalLikes, commentCount, newMembers7d, newWorks7d]
+      properties:
+        communityId: { type: string }
+        memberCount: { type: integer }
+        workCount: { type: integer }
+        totalViews: { type: integer }
+        totalUniqueViews: { type: integer }
+        totalSaves: { type: integer }
+        totalLikes: { type: integer }
+        commentCount: { type: integer }
+        newMembers7d: { type: integer }
+        newWorks7d: { type: integer }
     CommunityRole:
       type: string
       enum: [owner, admin, moderator, member]

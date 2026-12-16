@@ -230,6 +230,16 @@
 - 举报按社区：`Report` 增加 `communityId`；`GET /moderation/reports` 增加 `?communityId=` 筛选，平台 moderator/operator 可见全部，社区 owner/admin/moderator 仅可见并处理其管理的社区；
 - 新增 schema：`Announcement`、`CommunityPin`。
 
+### v5.2.0 · 2026-12-16
+
+**社区维度迭代 3（向后兼容，minor）**：
+
+- 成员管理：`DELETE /communities/{id}/members/{userId}`（移除成员，owner/admin/operator）、`PUT /communities/{id}/owner`（转让 owner，原 owner 降为 admin）；主社区被移除/封禁且无其他已加入社区时 `409 home_community_locked`；
+- 处分：`POST/DELETE /communities/{id}/members/{userId}/mute`（禁言 1–2592000 秒）、`POST /communities/{id}/bans`、`DELETE /communities/{id}/bans/{userId}`（封禁/解封）；被禁言/封禁用户在该社区发帖、导入、评论返回 `403 community_muted` / `403 community_banned`，被封禁用户 `POST /join` 返回 `403 community_banned`；新增 schema `CommunitySanction`；
+- 统计：`GET /communities/{id}/stats`（公开）返回 `CommunityStats`：成员数、已发布作品数、汇总阅读/去重阅读/收藏/点赞、评论数、7 日新增成员/作品；
+- 动态：`GET /activity` 增加可选 `?communityId=`，按社区过滤作品发布与徽章派发事件；
+- 新增错误码：`community_banned`(403)、`community_muted`(403)。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；
