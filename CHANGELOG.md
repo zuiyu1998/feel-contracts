@@ -268,6 +268,17 @@
 - 作品榜窗口：仅包含窗口内发布的作品；`commentCount` 仍为作品当前全部评论数，`score` 仍按当前累计统计（去重阅读/收藏/点赞/评论）计算；
 - 排序、`rank` 与响应 schema 不变；窗口按服务端当前 UTC 时间向前 N 天计算。
 
+### v5.6.0 · 2026-12-17
+
+**社区自定义等级徽章（D&D 风格 1–20 级，向后兼容，minor）**：
+
+- 新增 `GET /communities/{id}/badge-levels`（公开）：返回 1–20 级徽章名称、是否自定义；默认名称为 `社区名称 + lv + 等级`（如 `Feel 社区lv1`）；
+- 新增 `PUT /communities/{id}/badge-levels/{level}`（owner/admin 或平台 operator）：设置该级自定义名称（1–30 字，去首尾空白，禁止控制字符）；`DELETE /communities/{id}/badge-levels/{level}` 重置为默认名称（幂等，返回 `custom=false`）；
+- 新增 `PUT /communities/{id}/members/{userId}/badge`（owner/admin/moderator 或平台 operator，目标须为当前社区成员）：授予或调整成员的社区等级徽章（1–20 级，每社区每人一枚，重新授予会替换并刷新 `awardedAt`）；`DELETE /communities/{id}/members/{userId}/badge` 撤销徽章；成员退出/被移除/被封禁/注销时自动清理其社区徽章；
+- 新增 `GET /me/community-badges`：我获得的社区徽章列表（含社区名、等级、名称、授予时间，按授予时间倒序）；
+- `CommunityMember` 增加必填 `communityBadge`（`CommunityBadge | null`）：成员列表、角色调整、成员移除/转让等响应返回成员当前社区徽章；成员贡献排行榜嵌套成员同样返回；
+- 新增 schema：`CommunityBadge`、`CommunityBadgeLevel`、`MyCommunityBadge`。
+
 ### 待办
 
 - [ ] 后端骨架生成后，补充每个端点的真实错误示例；

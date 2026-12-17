@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 5.5.0
+  version: 5.6.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -719,6 +719,143 @@ paths:
                 items: { $ref: '#/components/schemas/CommunityWorkRanking' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/badge-levels:
+    get:
+      security: []
+      summary: 社区等级徽章配置（固定 1–20 级，D&D 等级体系；默认名称=社区名称+lv+等级）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '200':
+          description: CommunityBadgeLevel 列表（1..20 升序）
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CommunityBadgeLevel' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/badge-levels/{level}:
+    put:
+      summary: 设置某一级的自定义徽章名称（owner/admin 或平台 operator）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: level
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1, maximum: 20 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 30 }
+      responses:
+        '200':
+          description: 更新后的等级徽章
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommunityBadgeLevel' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      summary: 重置某一级为默认名称（社区名称+lv+等级；owner/admin 或平台 operator）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: level
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1, maximum: 20 }
+      responses:
+        '200':
+          description: 重置后的等级徽章（custom=false）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommunityBadgeLevel' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/members/{userId}/badge:
+    put:
+      summary: 授予/调整成员的社区等级徽章（owner/admin/moderator 或平台 operator）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [level]
+              properties:
+                level: { type: integer, minimum: 1, maximum: 20 }
+      responses:
+        '200':
+          description: 成员的社区徽章
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommunityBadge' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      summary: 撤销成员的社区等级徽章（owner/admin/moderator 或平台 operator）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '204': { description: 已撤销 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /me/community-badges:
+    get:
+      summary: 我获得的社区等级徽章（按授予时间倒序）
+      responses:
+        '200':
+          description: MyCommunityBadge 列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MyCommunityBadge' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /communities/{id}:
     get:
@@ -1974,6 +2111,29 @@ components:
         work: { $ref: '#/components/schemas/WorkSummary' }
         score: { type: integer }
         commentCount: { type: integer }
+    CommunityBadge:
+      type: object
+      required: [level, name, awardedAt]
+      properties:
+        level: { type: integer, minimum: 1, maximum: 20 }
+        name: { type: string }
+        awardedAt: { type: string, format: date-time }
+    CommunityBadgeLevel:
+      type: object
+      required: [level, name, custom]
+      properties:
+        level: { type: integer, minimum: 1, maximum: 20 }
+        name: { type: string }
+        custom: { type: boolean }
+    MyCommunityBadge:
+      type: object
+      required: [communityId, communityName, level, name, awardedAt]
+      properties:
+        communityId: { type: string }
+        communityName: { type: string }
+        level: { type: integer, minimum: 1, maximum: 20 }
+        name: { type: string }
+        awardedAt: { type: string, format: date-time }
     CommunityRole:
       type: string
       enum: [owner, admin, moderator, member]
@@ -2000,13 +2160,15 @@ components:
           oneOf: [{ $ref: '#/components/schemas/Announcement' }, { type: 'null' }]
     CommunityMember:
       type: object
-      required: [user, badgeCount, lastActiveAt, role, joinedAt]
+      required: [user, badgeCount, lastActiveAt, role, joinedAt, communityBadge]
       properties:
         user: { $ref: '#/components/schemas/User' }
         badgeCount: { type: integer }
         lastActiveAt: { type: string, format: date-time }
         role: { $ref: '#/components/schemas/CommunityRole' }
         joinedAt: { type: string, format: date-time }
+        communityBadge:
+          oneOf: [{ $ref: '#/components/schemas/CommunityBadge' }, { type: 'null' }]
     CommunityMembership:
       type: object
       required: [communityId, role, joinedAt]
