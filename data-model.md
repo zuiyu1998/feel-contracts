@@ -56,7 +56,10 @@ User 1 ── N ActivityEvent（作品发布 / 徽章派发）
 - `CommunityPin`: communityId/workId/kind(pin|feature)/pinnedAt；
 - `CommunitySanction`: communityId/userId/banned/mutedUntil/reason/createdAt；
 - `CommunityStats`: memberCount/workCount/totalViews/totalUniqueViews/totalSaves/totalLikes/commentCount/newMembers7d/newWorks7d；
-- `Report.communityId`：举报归属社区。
+- `Report.communityId`：举报归属社区；`Report.target: ReportTarget | null`（v5.3：type/workId/workTitle/authorId/body/excerpt）。
+- `CommunityRecommendation`（v5.4）：community + score + recentMembers7d + recentWorks7d。
+- `CommunityMemberRanking`（v5.4）：rank + member + score + workCount + likesReceived + commentCount。
+- `CommunityWorkRanking`（v5.4）：rank + work(WorkSummary) + score + commentCount。
 
 ### WorkSummary（列表摘要，v2.0）
 

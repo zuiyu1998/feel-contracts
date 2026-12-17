@@ -61,6 +61,15 @@
 - 动态（v5.2）：`GET /activity?communityId=` 按社区过滤作品发布与徽章派发事件。
 - 发布作品可传 `communityId`（默认用户主社区，必须是成员）；回答必须与问题同社区。
 
+## 3.5 社区迭代 4–6（v5.3–v5.5）
+
+- 归档（v5.3）：owner/admin/operator 可 `POST /communities/{id}/archive|unarchive`；归档后只读：禁止加入、发帖、导入、评论、发布草稿（403 `community_archived`）；发现/社区列表只展示 active，详情/统计仍可读。
+- 处分列表（v5.3）：`GET /communities/{id}/bans` 返回 `CommunitySanction[]`，创建时间倒序；owner/admin/moderator/operator 可见。
+- 举报目标摘要（v5.3）：`Report.target` 含 type/workId/workTitle/authorId/body/excerpt，列表直接展示被举报内容摘要。
+- 社区内搜索（v5.3）：`GET /communities/{id}/works?q=` 在标题/正文中不区分大小写搜索（≤50 字），可与 kind/feed/limit/cursor 组合。
+- 发现页（v5.4）：`GET /discover/communities` 活跃社区按 `成员×2 + 作品×3 + 7 日新增成员×5 + 7 日新增作品×4` 排序，返回 `CommunityRecommendation`（community/score/recentMembers7d/recentWorks7d），默认 10 条、最多 50。
+- 排行（v5.4/v5.5）：成员榜 `score = 作品×10 + 获赞 + 评论`；作品榜 `score = 去重阅读 + 收藏×5 + 点赞×2 + 评论×3`；均支持 `window=all|7d|30d`（默认 all，非法 400），窗口按服务端 UTC 向前 N 天统计。
+
 ## 3.3 问答（v4.7）
 
 - 提问（`kind=question`）与回答（`kind=answer`）都是作品：共用统计、收藏、点赞、评论、举报、审核与发布链路；
