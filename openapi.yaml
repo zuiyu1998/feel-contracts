@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Feel API
-  version: 5.6.0
+  version: 5.7.0
   description: |
     前后端共同遵守的接口契约。mock 实现见 src/mock/services.ts，前端 hooks 见 src/api/*。
     约定：时间为 ISO-8601 UTC；错误体 { code, message }；列表有业务上限、v1 不分页。
@@ -856,6 +856,28 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/MyCommunityBadge' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /communities/{id}/members/{userId}/xp:
+    get:
+      security: []
+      summary: 成员社区贡献经验与等级（经验由发帖/获赞/评论/每日活跃自动累积，达阈值自动升级并发放等级徽章）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+      responses:
+        '200':
+          description: 成员经验与等级
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommunityMemberXp' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /communities/{id}:
     get:
@@ -2095,11 +2117,13 @@ components:
         recentWorks7d: { type: integer }
     CommunityMemberRanking:
       type: object
-      required: [rank, member, score, workCount, likesReceived, commentCount]
+      required: [rank, member, score, xp, level, workCount, likesReceived, commentCount]
       properties:
         rank: { type: integer }
         member: { $ref: '#/components/schemas/CommunityMember' }
         score: { type: integer }
+        xp: { type: integer }
+        level: { type: integer, minimum: 1, maximum: 20 }
         workCount: { type: integer }
         likesReceived: { type: integer }
         commentCount: { type: integer }
@@ -2134,6 +2158,18 @@ components:
         level: { type: integer, minimum: 1, maximum: 20 }
         name: { type: string }
         awardedAt: { type: string, format: date-time }
+    CommunityMemberXp:
+      type: object
+      required: [communityId, userId, xp, level, nextLevelXp, updatedAt]
+      properties:
+        communityId: { type: string }
+        userId: { type: string }
+        xp: { type: integer }
+        level: { type: integer, minimum: 1, maximum: 20 }
+        nextLevelXp:
+          oneOf: [{ type: integer }, { type: 'null' }]
+        updatedAt:
+          oneOf: [{ type: string, format: date-time }, { type: 'null' }]
     CommunityRole:
       type: string
       enum: [owner, admin, moderator, member]
